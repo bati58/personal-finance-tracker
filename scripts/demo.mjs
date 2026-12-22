@@ -63,6 +63,16 @@ try {
     if (req.headers.host !== new URL(origin).host) return res.sendStatus(403);
     next();
   });
+  web.post('/api/auth/register', (_req, res) => {
+    res
+      .status(403)
+      .json({
+        error: {
+          code: 'PREVIEW_ONLY',
+          message: 'Create your account in the personal tracker at http://localhost:5173.'
+        }
+      });
+  });
   web.post('/api/sample', async (req, res) => {
     if (!browserSession(req) || req.get('Origin') !== origin) return res.sendStatus(403);
     const previous = sessionToken(req);
@@ -93,6 +103,12 @@ try {
     try {
       const page = await browser.newPage();
       await page.goto(origin);
+      const register = page.getByRole('link', { name: 'Create an account in the personal tracker' });
+      if ((await register.getAttribute('href')) !== 'http://localhost:5173/#register') {
+        throw new Error('Missing persistent registration link');
+      }
+      const blocked = await page.request.post(`${origin}/api/auth/register`, { data: {} });
+      if (blocked.status() !== 403) throw new Error('Temporary registration must be disabled');
       await page.getByLabel('Email address').fill('sam@example.test');
       await page.getByLabel('Password', { exact: true }).fill('FolioDemo2026!');
       await page.getByRole('button', { name: 'Sign in' }).click();

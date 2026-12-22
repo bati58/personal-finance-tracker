@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from 'lucide-react';
 import { errorMessage, request } from '../api';
+import { personalApp } from '../config';
 import { Brand, Field } from './Shared';
 
 export default function AuthForm({ onAuthSuccess, notice }) {
-  const [register, setRegister] = useState(false);
+  const preview = import.meta.env.VITE_LOCAL_DEMO === 'true';
+  const [register, setRegister] = useState(() => !preview && window.location.hash === '#register');
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState({});
@@ -39,6 +41,8 @@ export default function AuthForm({ onAuthSuccess, notice }) {
   }
 
   function switchMode() {
+    if (window.location.hash === '#register')
+      window.history.replaceState(null, '', window.location.pathname);
     setRegister(!register);
     setErrors({});
     setVisible(false);
@@ -70,15 +74,21 @@ export default function AuthForm({ onAuthSuccess, notice }) {
       </div>
       <section className="auth-side" aria-labelledby="auth-title">
         <div className="auth-content">
-          <h1 id="auth-title">{register ? 'Create your account' : 'Welcome back'}</h1>
+          <h1 id="auth-title">
+            {preview ? 'Temporary preview' : register ? 'Create your account' : 'Welcome back'}
+          </h1>
           <p>
-            {register
-              ? 'Start tracking your income and expenses.'
-              : 'Log in to your personal finance tracker.'}
+            {preview
+              ? 'Preview entries disappear when the demo stops. Use the personal tracker to keep your records.'
+              : register
+                ? 'Start tracking your income and expenses.'
+                : 'Log in to your personal finance tracker.'}
           </p>
-          {import.meta.env.VITE_LOCAL_DEMO === 'true' && (
+          {preview && (
             <div className="demo-note">
-              Temporary preview. Use fictional data only.
+              <a className="link" href={personalApp}>
+                Open personal tracker
+              </a>
               <button className="text-button" type="button" onClick={openSample} disabled={busy}>
                 Explore sample account
               </button>
@@ -150,10 +160,18 @@ export default function AuthForm({ onAuthSuccess, notice }) {
             </button>
           </form>
           <div className="auth-switch">
-            {register ? 'Already have an account?' : 'New to Folio?'}{' '}
-            <button type="button" className="text-button" disabled={busy} onClick={switchMode}>
-              {register ? 'Log in' : 'Create an account'}
-            </button>
+            {preview ? (
+              <a className="link" href={`${personalApp}#register`}>
+                Create an account in the personal tracker
+              </a>
+            ) : (
+              <>
+                {register ? 'Already have an account?' : 'New to Folio?'}{' '}
+                <button type="button" className="text-button" disabled={busy} onClick={switchMode}>
+                  {register ? 'Log in' : 'Create an account'}
+                </button>
+              </>
+            )}
           </div>
         </div>
       </section>

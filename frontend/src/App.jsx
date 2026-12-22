@@ -49,6 +49,8 @@ export default function App() {
   }, [checking]);
 
   function signIn(account) {
+    if (window.location.hash === '#register')
+      window.history.replaceState(null, '', window.location.pathname);
     localStorage.setItem(SESSION_HINT, String(Date.now()));
     setNotice('');
     setUser(account);

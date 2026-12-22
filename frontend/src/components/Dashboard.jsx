@@ -1,6 +1,7 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
 import { LayoutGrid, ArrowRightLeft, LogOut, Plus, CheckCircle2, X } from 'lucide-react';
 import { request, errorMessage } from '../api';
+import { personalApp } from '../config';
 import { Brand, Feedback } from './Shared';
 import TransactionList from './TransactionList';
 import { weekStart } from '../finance';
@@ -92,7 +93,10 @@ export default function Dashboard({ user, setUser, onSignOut }) {
       <main className="wrap workspace">
         {import.meta.env.VITE_LOCAL_DEMO === 'true' && (
           <div className="demo-note">
-            Temporary preview. Data is discarded when the demo server stops.
+            Temporary preview. Entries disappear when this server stops.
+            <a className="link" href={personalApp}>
+              Open personal tracker
+            </a>
           </div>
         )}
         {error && (

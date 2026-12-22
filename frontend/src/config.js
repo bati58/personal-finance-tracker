@@ -3,3 +3,6 @@ const API_BASE_URL = (
 ).replace(/\/$/, '');
 
 export default API_BASE_URL;
+
+// Only the local demo links back to the persistent development app.
+export const personalApp = 'http://localhost:5173/';

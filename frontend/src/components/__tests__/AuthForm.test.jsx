@@ -1,6 +1,29 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { test, expect } from 'vitest';
+import { test, expect, vi, afterEach } from 'vitest';
 import AuthForm from '../AuthForm';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  window.history.replaceState(null, '', '/');
+});
+
+test('the preview routes registration to the personal app even with a registration hash', () => {
+  vi.stubEnv('VITE_LOCAL_DEMO', 'true');
+  window.location.hash = '#register';
+  render(<AuthForm onAuthSuccess={() => {}} />);
+  expect(
+    screen.getByRole('link', { name: 'Create an account in the personal tracker' })
+  ).toHaveAttribute('href', 'http://localhost:5173/#register');
+  expect(screen.queryByLabelText('Full name')).toBeNull();
+});
+
+test('the personal tracker opens registration from the preview link', () => {
+  window.location.hash = '#register';
+  render(<AuthForm onAuthSuccess={() => {}} />);
+  expect(screen.getByLabelText('Full name')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+  expect(window.location.hash).toBe('');
+});
 
 test('renders login form', () => {
   render(<AuthForm onAuthSuccess={() => {}} />);

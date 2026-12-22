@@ -21,7 +21,7 @@ npm run demo
 
 Open [the preview](http://127.0.0.1:4174) and choose **Explore sample account**. The demo runs PostgreSQL in memory with PGlite and loads fictional entries. Its public test login is `sam@example.test` with password `FolioDemo2026!`. The sample login is available only in the preview. No database service or project `.env` is required.
 
-**Only use fictional data in the preview.** All visitors to the local sample account share its ledger. Closing the server with Ctrl+C discards the entire preview database, including any accounts registered there. The normal application has no sample endpoint.
+**Only use fictional data in the preview.** All visitors to the local sample account share its ledger. Closing the server with Ctrl+C discards preview data. New registrations open the [personal tracker](http://localhost:5173/#register), which requires the regular frontend and API below. Its PostgreSQL records survive a restart. Opening the personal tracker does not transfer entries from any preview.
 
 ## Run with persistent records
 
