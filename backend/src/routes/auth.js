@@ -54,11 +54,7 @@ router.post('/logout', async (req, res) => {
 router.get('/me', authMiddleware, (req, res) => res.json({ user: req.user }));
 
 router.put('/budget', authMiddleware, validate(budgetSchema), async (req, res) => {
-  const user = await User.findByIdAndUpdate(
-    req.user.id,
-    { $set: { weeklyBudgetCents: req.validated.amount } },
-    { returnDocument: 'after', runValidators: true }
-  );
+  const user = await User.setBudget(req.user.id, req.validated.amount);
   return res.json({ user });
 });
 

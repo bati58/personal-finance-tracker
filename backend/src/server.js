@@ -14,7 +14,7 @@ async function start() {
   }
   const port = Number(process.env.PORT || 8000);
   await connectDb();
-  const server = app.listen(port, (error) => {
+  const server = app.listen(port, process.env.HOST || '127.0.0.1', (error) => {
     if (error) {
       console.error('Unable to listen on configured port.');
       process.exitCode = 1;
@@ -35,7 +35,10 @@ async function start() {
 }
 
 start().catch(async (error) => {
-  console.error('API startup failed. Check database connectivity and indexes.', error.name);
+  console.error(
+    'API startup failed. Check PostgreSQL settings and permissions.',
+    error.code || error.name
+  );
   process.exitCode = 1;
   await disconnectDb();
 });

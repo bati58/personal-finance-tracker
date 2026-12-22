@@ -28,7 +28,9 @@ function validateConfig() {
   } catch {
     throw new Error('JWT_EXPIRES_IN must be a positive duration such as 1h or 7d.');
   }
-  if (!process.env.MONGODB_URI) throw new Error('Set MONGODB_URI before starting the API.');
+  if (!process.env.DATABASE_URL && !process.env.PGDATABASE) {
+    throw new Error('Set PGDATABASE or DATABASE_URL for PostgreSQL.');
+  }
   if (
     !origins.length ||
     !origins.every((value) => {

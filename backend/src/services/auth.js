@@ -14,8 +14,8 @@ async function register({ name, email, password }) {
 }
 
 async function login({ email, password }) {
-  const user = await User.findOne({ email }).select('+passwordHash');
-  const matches = await bcrypt.compare(password, user?.passwordHash || dummyPassword);
+  const { user, hash } = await User.credentials(email);
+  const matches = await bcrypt.compare(password, hash || dummyPassword);
   return matches ? user : null;
 }
 
@@ -39,17 +39,16 @@ function verifyToken(token) {
 
 async function createSession(userId) {
   const token = randomBytes(32).toString('hex');
-  await Session.create({ _id: digest(token), userId, expiresAt: new Date(Date.now() + SESSION_MS) });
+  await Session.create(digest(token), userId, new Date(Date.now() + SESSION_MS));
   return token;
 }
 
 async function sessionUser(token) {
-  const session = await Session.findOne({ _id: digest(token), expiresAt: { $gt: new Date() } }).lean();
-  return session?.userId;
+  return Session.owner(digest(token));
 }
 
 function revokeSession(token) {
-  return Session.deleteOne({ _id: digest(token) });
+  return Session.revoke(digest(token));
 }
 
 module.exports = {

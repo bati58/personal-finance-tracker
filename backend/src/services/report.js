@@ -1,43 +1,30 @@
 const { DateTime } = require('luxon');
-const Transaction = require('../models/Transaction');
+const { query } = require('../db');
 const { centsToDollars } = require('../utils/money');
 
-// Monday boundaries use calendar math in the viewer's zone, including 23/25-hour days.
 async function weeklyReport(userId, { date, timezone, detail }) {
   const selected = date ? DateTime.fromISO(date, { zone: timezone }) : DateTime.now().setZone(timezone);
-  const monday = selected.startOf('week');
-  const first = monday.minus({ weeks: 7 });
-  const end = monday.plus({ weeks: 1 });
+  const first = selected.startOf('week').minus({ weeks: 7 });
+  // Local Mondays account for daylight saving. The ninth boundary is exclusive.
   const boundaries = Array.from({ length: 9 }, (_, i) => first.plus({ weeks: i }).toJSDate());
-  const facets = {
-    weeks: [
-      {
-        $bucket: {
-          groupBy: '$date',
-          boundaries,
-          output: {
-            credit: { $sum: { $cond: [{ $eq: ['$type', 'credit'] }, '$amountCents', 0] } },
-            debit: { $sum: { $cond: [{ $eq: ['$type', 'debit'] }, '$amountCents', 0] } }
-          }
-        }
-      }
-    ]
-  };
-  if (detail) {
-    facets.categories = [
-      { $match: { type: 'debit', date: { $gte: monday.toJSDate() } } },
-      { $group: { _id: '$category', total: { $sum: '$amountCents' } } },
-      { $sort: { total: -1, _id: 1 } },
-      { $limit: 5 }
-    ];
-  }
-  const [result] = await Transaction.aggregate([
-    { $match: { userId, date: { $gte: first.toJSDate(), $lt: end.toJSDate() } } },
-    { $facet: facets }
-  ]);
-  const totals = new Map(result.weeks.map((row) => [row._id.getTime(), row]));
-  const weeks = boundaries.slice(0, 8).map((start, i) => {
-    const { credit = 0, debit = 0 } = totals.get(start.getTime()) || {};
+  const params = [userId, ...boundaries];
+  const result = await query(
+    `WITH buckets AS (
+    SELECT width_bucket(occurred_at, ARRAY[$2,$3,$4,$5,$6,$7,$8,$9]::timestamptz[]) AS week,
+           type, amount_cents FROM folio.transactions
+    WHERE user_id=$1 AND occurred_at >= $2::timestamptz AND occurred_at < $10::timestamptz
+  )
+  SELECT week,
+    sum(amount_cents) FILTER (WHERE type='credit') AS credit,
+    sum(amount_cents) FILTER (WHERE type='debit') AS debit
+    FROM buckets GROUP BY week`,
+    params
+  );
+  const totals = new Map(result.rows.map((row) => [Number(row.week), row]));
+  const weeks = boundaries.slice(0, 8).map((_, i) => {
+    const data = totals.get(i + 1);
+    const credit = Number(data?.credit || 0);
+    const debit = Number(data?.debit || 0);
     return {
       week_start: first.plus({ weeks: i }).toISODate(),
       total_credit: centsToDollars(credit),
@@ -46,14 +33,20 @@ async function weeklyReport(userId, { date, timezone, detail }) {
     };
   });
   if (!detail) return weeks;
-  const categories = result.categories.map((row) => ({
-    category: row._id,
-    amount: centsToDollars(row.total)
+
+  const { rows } = await query(
+    `SELECT category, sum(amount_cents) AS total FROM folio.transactions
+    WHERE user_id=$1 AND type='debit' AND occurred_at >= $2 AND occurred_at < $3
+    GROUP BY category ORDER BY total DESC, category LIMIT 5`,
+    [userId, boundaries[7], boundaries[8]]
+  );
+  const categories = rows.map((row) => ({
+    category: row.category,
+    amount: centsToDollars(Number(row.total))
   }));
   const remaining =
-    (totals.get(monday.toMillis())?.debit || 0) -
-    result.categories.reduce((sum, row) => sum + row.total, 0);
-  if (remaining) categories.push({ category: null, amount: centsToDollars(remaining) });
+    Number(totals.get(8)?.debit || 0) - rows.reduce((sum, row) => sum + Number(row.total), 0);
+  if (remaining > 0) categories.push({ category: null, amount: centsToDollars(remaining) });
   return { weeks, categories };
 }
 

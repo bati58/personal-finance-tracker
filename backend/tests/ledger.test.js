@@ -4,7 +4,7 @@ const request = require('supertest');
 const { setupTestDb, teardownTestDb } = require('./setupTestDb');
 const { registerUser } = require('./helpers');
 const Transaction = require('../src/models/Transaction');
-const Session = require('../src/models/Session');
+const { query } = require('../src/db');
 const { validateConfig } = require('../src/config');
 
 let app;
@@ -24,7 +24,7 @@ beforeAll(async () => {
 });
 afterAll(teardownTestDb);
 beforeEach(async () => {
-  await Transaction.deleteMany({ userId });
+  await query('DELETE FROM folio.transactions WHERE user_id=$1', [userId]);
 });
 
 test('startup rejects missing signing secrets', () => {
@@ -69,14 +69,18 @@ test('invalid amounts, ids, filters and dates fail without writes', async () => 
   }
   await request(app).get('/transactions/no-id').set(owner).expect(400);
   await request(app).get('/report/weekly?timezone=bad').set(owner).expect(400);
-  expect(await Transaction.countDocuments()).toBe(0);
+  expect((await query('SELECT id FROM folio.transactions')).rows).toHaveLength(0);
 });
 
 test('schema enforces integer cents and creates the ordered history index', async () => {
-  const invalid = new Transaction({ ...sample, userId, amountCents: 1.5 });
-  await expect(invalid.validate()).rejects.toMatchObject({ errors: { amountCents: expect.anything() } });
-  const indexes = await Transaction.collection.indexes();
-  expect(indexes.map((i) => i.key)).toContainEqual({ userId: 1, date: -1, _id: -1 });
+  await expect(Transaction.create(userId, { ...sample, amount: 1.5 })).rejects.toBeDefined();
+  await expect(Transaction.create(userId, { ...sample, amount: 0 })).rejects.toMatchObject({
+    code: '23514'
+  });
+  const indexes = await query(
+    "SELECT indexdef FROM pg_indexes WHERE schemaname='folio' AND indexname='transactions_history'"
+  );
+  expect(indexes.rows[0].indexdef).toContain('user_id, occurred_at DESC, id DESC');
 });
 
 test('paging, search, sorting and CSV reach beyond the first page, scoped to one user', async () => {
@@ -187,7 +191,7 @@ test('browser sessions require a custom header, expire on logout and never retur
     .expect(400);
 });
 
-test('expired cookies are rejected even before MongoDB removes the session', async () => {
+test('expired cookies are rejected even before expired sessions are cleaned up', async () => {
   const client = request.agent(app);
   const header = { 'X-Session': 'cookie' };
   await client
@@ -195,7 +199,7 @@ test('expired cookies are rejected even before MongoDB removes the session', asy
     .set(header)
     .send({ email: 'test@example.com', password: 'Password123!' })
     .expect(200);
-  await Session.updateOne({ userId }, { expiresAt: new Date(0) });
+  await query('UPDATE folio.sessions SET expires_at=to_timestamp(0) WHERE user_id=$1', [userId]);
   await client.get('/transactions').set(header).expect(401);
 });
 

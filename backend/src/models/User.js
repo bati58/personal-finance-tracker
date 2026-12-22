@@ -1,46 +1,46 @@
-const mongoose = require('mongoose');
-const { centsToDollars, MAX_CENTS } = require('../utils/money');
+const { query, newId } = require('../db');
+const { centsToDollars } = require('../utils/money');
 
-const userSchema = new mongoose.Schema(
-  {
-    email: {
-      type: String,
-      required: true,
-      unique: true,
-      lowercase: true,
-      trim: true
-    },
-    name: {
-      type: String,
-      required: true,
-      trim: true
-    },
-    weeklyBudgetCents: {
-      type: Number,
-      default: null,
-      min: 1,
-      max: MAX_CENTS,
-      validate: (value) => value == null || Number.isSafeInteger(value)
-    },
-    passwordHash: {
-      type: String,
-      select: false,
-      required: true
-    }
-  },
-  { timestamps: true }
-);
+const fields = 'id, name, email, weekly_budget_cents, created_at, updated_at';
+function publicUser(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    weeklyBudget:
+      row.weekly_budget_cents == null ? null : centsToDollars(Number(row.weekly_budget_cents)),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  };
+}
 
-userSchema.set('toJSON', {
-  transform: (_doc, ret) => {
-    ret.id = ret._id.toString();
-    delete ret._id;
-    delete ret.__v;
-    delete ret.passwordHash;
-    ret.weeklyBudget = ret.weeklyBudgetCents == null ? null : centsToDollars(ret.weeklyBudgetCents);
-    delete ret.weeklyBudgetCents;
-    return ret;
-  }
-});
+async function create({ name, email, passwordHash }) {
+  const result = await query(
+    `INSERT INTO folio.users (id, name, email, password_hash)
+    VALUES ($1, $2, $3, $4) RETURNING ${fields}`,
+    [newId(), name, email, passwordHash]
+  );
+  return publicUser(result.rows[0]);
+}
 
-module.exports = mongoose.model('User', userSchema);
+async function findById(id) {
+  const result = await query(`SELECT ${fields} FROM folio.users WHERE id=$1`, [id]);
+  return publicUser(result.rows[0]);
+}
+
+async function credentials(email) {
+  const result = await query(`SELECT ${fields}, password_hash FROM folio.users WHERE email=$1`, [email]);
+  return { user: publicUser(result.rows[0]), hash: result.rows[0]?.password_hash };
+}
+
+async function setBudget(id, cents) {
+  const result = await query(
+    `UPDATE folio.users SET weekly_budget_cents=$2, updated_at=now()
+    WHERE id=$1 RETURNING ${fields}`,
+    [id, cents]
+  );
+  return publicUser(result.rows[0]);
+}
+
+module.exports = { create, findById, credentials, setBudget };

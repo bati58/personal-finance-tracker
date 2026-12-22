@@ -1,6 +1,6 @@
 # Folio · Personal Finance Tracker
 
-Folio is a private USD ledger for recording income and expenses, checking a weekly spending target, and exploring cash flow over time. The application uses React, Vite, Material UI dialogs, Recharts, Express, Mongoose and MongoDB.
+Folio is a private USD ledger for recording income and expenses, checking a weekly spending target, and exploring cash flow over time. The application uses React, Vite, Material UI dialogs, Recharts, Express and PostgreSQL.
 
 ![Weekly overview with sample data](screenshot.png)
 
@@ -19,13 +19,13 @@ npm --prefix frontend ci
 npm run demo
 ```
 
-Open [the preview](http://127.0.0.1:4173) and choose **Explore sample account**. The demo starts a separate MongoDB process on loopback and loads fictional entries. It does not need Atlas or a project `.env`. The first run may download a MongoDB binary. You can point `MONGOMS_SYSTEM_BINARY` at an installed `mongod` executable.
+Open [the preview](http://127.0.0.1:4174) and choose **Explore sample account**. The demo runs PostgreSQL in memory with PGlite and loads fictional entries. Its public test login is `sam@example.test` with password `FolioDemo2026!`. The sample login is available only in the preview. No database service or project `.env` is required.
 
 **Only use fictional data in the preview.** All visitors to the local sample account share its ledger. Closing the server with Ctrl+C discards the entire preview database, including any accounts registered there. The normal application has no sample endpoint.
 
 ## Run with persistent records
 
-1. Install the dependencies as above. Start a persistent MongoDB server or provision a dedicated database through your existing provider. The integration suite uses MongoDB 7.0.24.
+1. Install the dependencies above and start PostgreSQL. Use an existing database named `finance-tracker`, or create it once in pgAdmin. PostgreSQL 18 was used for local verification.
 2. Create `backend/.env` from [the backend example](backend/.env.example). Keep any existing configuration. On PowerShell, the following creates the file if it is absent and fills in a random signing key without printing it.
 
    ```powershell
@@ -36,8 +36,8 @@ Open [the preview](http://127.0.0.1:4173) and choose **Explore sample account**.
    }
    ```
 
-3. Set `MONGODB_URI` to the intended database. Ensure the account can create the declared indexes on first startup. Set a new, private random `JWT_SECRET` of at least 32 bytes if upgrading an old setup. The old example key is rejected. Replacing a signing key invalidates old bearer tokens.
-4. Start the API in one terminal and the frontend in another.
+3. In the ignored `backend/.env`, set `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` and `PGPASSWORD`. Quote passwords with special characters. Keep real values out of `.env.example`. Alternatively set `DATABASE_URL`. Use a random `JWT_SECRET` of at least 32 bytes. Replacing a signing key invalidates old bearer tokens.
+4. Run `npm --prefix backend run db:setup` to verify the connection and apply the versioned SQL migrations. The PostgreSQL role needs permission to create the `folio` schema and its tables on first startup. The API also checks migrations on startup. Start the API in one terminal and the frontend in another.
 
    ```sh
    npm --prefix backend run dev
@@ -47,7 +47,11 @@ Open [the preview](http://127.0.0.1:4173) and choose **Explore sample account**.
    npm --prefix frontend run dev
    ```
 
-5. Visit [the app](http://localhost:5173) and create an account. The development API defaults to [localhost on port 8000](http://localhost:8000/health). Use the same hostname for both services. Change `frontend/.env` only when you need to override `VITE_API_URL`.
+5. Visit [the app](http://localhost:5173) and sign in or create an account. Application accounts are separate from PostgreSQL roles. The development API defaults to [localhost on port 8000](http://localhost:8000/health). Use the same hostname for both services. Change `frontend/.env` only when you need to override `VITE_API_URL`.
+
+### Optional import from the previous MongoDB version
+
+If you have a legacy database, take a backup and pause writes to it. Configure a read-only `MONGODB_URI` with the source database name in the private backend environment alongside the PostgreSQL destination. Run `npm --prefix backend run db:import` once with development dependencies installed. It copies users, bcrypt hashes, weekly budgets, transactions, notes, IDs and timestamps. Duplicate keys, invalid rows or missing owners roll back the entire import. The source stays unchanged. Sessions are excluded. Verify totals in the new ledger, then remove the source connection string. Skip this step for new accounts.
 
 ## Using the ledger
 
@@ -62,7 +66,7 @@ Routes below are relative to Express. The development SPA sends `X-Session: cook
 
 | Method and path | Behavior |
 | --- | --- |
-| `GET /health` | Returns 200 when Mongoose is connected and 503 otherwise |
+| `GET /health` | Returns 200 when a PostgreSQL query succeeds and 503 otherwise |
 | `POST /auth/register` | Accepts name, email and password. Use at least eight characters and at most 72 UTF-8 bytes for new passwords |
 | `POST /auth/login` | Accepts email and password |
 | `GET /auth/me` | Retrieves the current account, including its weekly budget |
@@ -113,8 +117,8 @@ Screenshots are written to the ignored `test-results/` directory. The browser su
 ## Deployment and data compatibility
 
 - Serve `frontend/dist` over HTTPS. Production builds default to `/api`. Forward that prefix to Express with the prefix removed. Alternatively, configure a same-site HTTPS API origin with `VITE_API_URL` at build time. Never put secrets in Vite variables.
-- Run `npm --prefix backend start` with `NODE_ENV=production`, a private `MONGODB_URI` and signing key, and exact comma-separated HTTPS frontend origins in `CORS_ORIGINS`. The browser session lasts seven days. SameSite=Lax cookies require same-site hosting. An unrelated frontend domain needs a same-site API proxy.
+- Run `npm --prefix backend start` with `NODE_ENV=production`, private PostgreSQL connection settings, a signing key, and exact comma-separated HTTPS frontend origins in `CORS_ORIGINS`. The API binds to loopback by default. Set `HOST` explicitly in containers. The browser session lasts seven days. SameSite=Lax cookies require same-site hosting. An unrelated frontend domain needs a same-site API proxy.
 - Configure `TRUSTED_PROXIES` only when necessary with the exact IP addresses of trusted reverse proxies that sanitize forwarded headers. Default limits are 15 login or registration requests per 15 minutes and 240 API requests per minute per IP. Use a shared limiter store before running multiple replicas.
-- Existing users and transactions need no backfill. Missing notes read as blank and missing budgets as unset. Startup adds the history indexes and expiry index for the new session collection. It never synchronizes away existing indexes. Test index creation on a staging copy and verify a backup before upgrading large databases.
-- Roll back the application by restoring the previous release. The earlier models ignore the additive fields. Browser clients will need to sign in again. Leave the extra fields and indexes in place during rollback. Keep the new private signing key.
+- Apply the SQL files in `backend/migrations` through the provided runner. The migration ledger is `folio.migrations`. PostgreSQL startup uses an advisory lock and a transaction. Use a dedicated PostgreSQL role and verified backups for production.
+- For rollback to MongoDB, pause writes, preserve a PostgreSQL backup and reconcile any post-cutover changes before switching. The earlier MongoDB release cannot read PostgreSQL records. Do not drop the SQL schema or remove the original database during rollback.
 - Configure backups, restore drills, TLS, monitoring and frontend security headers at the deployment layer. Avoid recording personal search terms, credentials, request bodies or tokens in proxy logs.

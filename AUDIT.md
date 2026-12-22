@@ -1,5 +1,16 @@
 # Finance tracker engineering review
 
+## PostgreSQL follow-up
+
+The current storage layer uses PostgreSQL and `pg`. The MongoDB details in the original review below describe the earlier release at `9fb0093`. See [the current setup and import instructions](README.md#run-with-persistent-records).
+
+- The first transactional migration creates the dedicated `folio` schema, foreign keys, unique emails, integer cent constraints and indexed history. API IDs remain compatible with legacy records.
+- A one-time import tool reads MongoDB with the development-only driver. The import is atomic and retains the source. The app checks expiry on every session lookup and clears expired rows during session creation.
+- All 16 backend tests passed in isolated PostgreSQL using PGlite. The Chrome workflow and accessibility checks also passed. A separate native PostgreSQL 18 smoke test covered repeated migration, registration, transaction creation, search, weekly reporting, cursor-based CSV streaming and deletion.
+- The local `finance-tracker` database had no application tables before setup. The migration was applied there without importing sample data. No legacy MongoDB source was configured.
+
+## Original modernization review
+
 Baseline `16f1735` on main. The working tree was clean. Development is on `modernization/finance-tracker`.
 
 ## Implementation checklist

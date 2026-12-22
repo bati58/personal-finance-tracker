@@ -3,12 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "main": "src/server.js",
-  "config": {
-    "mongodbMemoryServer": { "disablePostinstall": true, "version": "7.0.24" }
-  },
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
+    "db:setup": "node scripts/setup.js",
+    "db:import": "node scripts/import.js",
     "test": "node --test --test-concurrency=1 tests/*.test.js"
   },
   "dependencies": {
@@ -21,13 +20,15 @@
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.2",
     "luxon": "^3.7.2",
-    "mongoose": "^9.13.6",
     "morgan": "^1.10.0",
+    "pg": "^8.23.1",
+    "pg-query-stream": "^4.17.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "expect": "^30.5.2",
-    "mongodb-memory-server": "^12.1.0",
+    "mongodb": "^7.10.1",
     "nodemon": "^3.1.7",
     "supertest": "^7.0.0"
   }

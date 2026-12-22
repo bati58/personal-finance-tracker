@@ -1,9 +1,24 @@
-const mongoose = require('mongoose');
+const { query } = require('../db');
 
-const sessionSchema = new mongoose.Schema({
-  _id: String, // Only the digest of the opaque browser cookie is persisted.
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  expiresAt: { type: Date, required: true, expires: 0 }
-});
+async function create(digest, userId, expiresAt) {
+  await query('DELETE FROM folio.sessions WHERE expires_at <= now()');
+  await query('INSERT INTO folio.sessions (digest,user_id,expires_at) VALUES ($1,$2,$3)', [
+    digest,
+    userId,
+    expiresAt
+  ]);
+}
 
-module.exports = mongoose.model('Session', sessionSchema);
+async function owner(digest) {
+  const result = await query(
+    'SELECT user_id FROM folio.sessions WHERE digest=$1 AND expires_at > now()',
+    [digest]
+  );
+  return result.rows[0]?.user_id;
+}
+
+function revoke(digest) {
+  return query('DELETE FROM folio.sessions WHERE digest=$1', [digest]);
+}
+
+module.exports = { create, owner, revoke };

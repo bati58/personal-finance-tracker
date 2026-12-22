@@ -21,7 +21,7 @@ const query = z
   .strict();
 
 router.get('/weekly', validate(query, 'query'), async (req, res) => {
-  res.json(await weeklyReport(req.user._id, req.validated));
+  res.json(await weeklyReport(req.user.id, req.validated));
 });
 
 module.exports = router;

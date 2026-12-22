@@ -11,31 +11,32 @@ const apiRequire = createRequire(path.join(backend, 'package.json'));
 const uiRequire = createRequire(path.join(frontend, 'package.json'));
 const { build } = await import(pathToFileURL(uiRequire.resolve('vite')).href);
 const express = apiRequire('express');
-const { MongoMemoryServer } = apiRequire('mongodb-memory-server');
+const { PGlite } = apiRequire('@electric-sql/pglite');
 const { connectDb, disconnectDb } = apiRequire('./src/db');
 
 const host = '127.0.0.1';
-const port = 4173;
+const port = Number(process.env.DEMO_PORT || 4174);
 const origin = `http://${host}:${port}`;
 const outDir = path.join(frontend, 'node_modules/.cache/folio-demo');
 const randomKey = () => randomBytes(32).toString('hex');
 
 async function seed() {
   const { register } = apiRequire('./src/services/auth');
+  const User = apiRequire('./src/models/User');
   const Transaction = apiRequire('./src/models/Transaction');
   const account = await register({
     name: 'Sam Rivera',
     email: 'sam@example.test',
-    password: randomKey()
+    // Public fixture for the isolated, disposable demo only.
+    password: 'FolioDemo2026!'
   });
-  account.weeklyBudgetCents = 85000;
-  await account.save();
+  await User.setBudget(account.id, 85000);
 
   const entries = [];
   function add(category, type, amountCents, weeks = 0, note = '') {
     const date = new Date();
     date.setDate(date.getDate() - 7 * weeks);
-    entries.push({ category, type, amountCents, date, note, userId: account._id });
+    entries.push({ category, type, amount: amountCents, date, note });
   }
   for (let i = 1; i < 8; i++) {
     add('Freelance', 'credit', [0, 165000, 86000, 190000, 125000, 145000, 110000, 155000][i], i);
@@ -47,16 +48,14 @@ async function seed() {
   add('Dining', 'debit', 8450, 0, 'Lunch with family');
   add('Utilities', 'debit', 12300, 0, 'Electricity');
   add('Shopping', 'debit', 7499, 0, 'Running shoes');
-  await Transaction.insertMany(entries);
+  for (const entry of entries) await Transaction.create(account.id, entry);
   return account.id;
 }
 
-let database;
 let server;
 async function stop() {
   server?.close();
   await disconnectDb();
-  await database?.stop();
 }
 
 try {
@@ -70,10 +69,7 @@ try {
     VITE_LOCAL_DEMO: 'true',
     VITE_API_URL: '/api'
   });
-  database = await MongoMemoryServer.create({
-    binary: { version: process.env.MONGOMS_VERSION || '7.0.24' }
-  });
-  await connectDb(database.getUri());
+  await connectDb(new PGlite());
   const api = apiRequire('./src/app');
   const { cookieName, cookieOptions, browserSession, sessionToken } =
     apiRequire('./src/middleware/auth');
@@ -116,6 +112,11 @@ try {
     try {
       const page = await browser.newPage();
       await page.goto(origin);
+      await page.getByLabel('Email address').fill('sam@example.test');
+      await page.getByLabel('Password', { exact: true }).fill('FolioDemo2026!');
+      await page.getByRole('button', { name: 'Sign in' }).click();
+      await page.getByText('$368.71 remaining').waitFor();
+      await page.getByRole('button', { name: 'Sign out' }).click();
       await page.getByText('Explore sample account').click();
       await page.getByText('$368.71 remaining').waitFor();
       console.log('PASS: preview loaded the sample budget and ledger.');

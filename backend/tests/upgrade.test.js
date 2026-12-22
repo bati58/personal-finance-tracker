@@ -1,54 +1,63 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');
-const mongoose = require('mongoose');
 const request = require('supertest');
-const { MongoMemoryServer } = require('mongodb-memory-server');
-const { connectDb, disconnectDb } = require('../src/db');
+const { setupTestDb, teardownTestDb } = require('./setupTestDb');
+const { query, migrate, newId } = require('../src/db');
+const { importLedger } = require('../scripts/import');
+const Transaction = require('../src/models/Transaction');
 
-// This file runs in its own Node test process. Only the temporary database is used.
-test('production configuration keeps legacy records intact and issues secure cookies', async () => {
-  const instance = await MongoMemoryServer.create({
-    binary: { version: process.env.MONGOMS_VERSION || '7.0.24' }
-  });
+test('legacy import is atomic, startup preserves rows and production cookies are secure', async () => {
+  await setupTestDb();
   const origin = 'https://tracker.example.test';
-  const uri = instance.getUri();
   Object.assign(process.env, {
     NODE_ENV: 'production',
-    JWT_SECRET: randomBytes(48).toString('hex'),
-    JWT_EXPIRES_IN: '1h',
     CORS_ORIGINS: origin,
-    TRUSTED_PROXIES: '127.0.0.1',
-    MONGODB_URI: uri
+    TRUSTED_PROXIES: '127.0.0.1'
   });
-
-  const client = new mongoose.mongo.MongoClient(uri);
   try {
     const { validateConfig } = require('../src/config');
     validateConfig();
-    await client.connect();
-    const original = client.db().collection('transactions');
+    const user = {
+      _id: newId(),
+      name: 'Legacy User',
+      email: 'old@example.test',
+      passwordHash: await require('bcryptjs').hash('legacy-test-only', 10),
+      weeklyBudgetCents: 5000
+    };
     const existing = {
-      _id: new mongoose.Types.ObjectId(),
-      userId: new mongoose.Types.ObjectId(),
+      _id: newId(),
+      userId: user._id,
       type: 'debit',
       amountCents: 1309,
       category: 'Transport',
       date: new Date('2025-07-02T22:05:09.000Z')
     };
-    await original.insertOne(existing);
-    await original.createIndex({ category: 1 }, { name: 'existing_custom_index' });
-    await connectDb(uri);
-    const Transaction = require('../src/models/Transaction');
-    const result = (await Transaction.findById(existing._id)).toJSON();
+    await assert.rejects(importLedger([user], [{ ...existing, userId: newId() }]), { code: '23503' });
+    assert.equal((await query('SELECT id FROM folio.users')).rows.length, 0);
+    await importLedger([user], [existing]);
+    await assert.rejects(importLedger([user], [existing]), { code: '23505' });
+    await query('CREATE INDEX existing_custom_index ON folio.transactions(category)');
+    await migrate();
+    const result = await Transaction.get(user._id, existing._id);
     assert.equal(result.amount, 13.09);
     assert.equal(result.note, '');
-    assert.deepEqual(await original.findOne({ _id: existing._id }), existing);
-    assert.ok(await original.indexExists('existing_custom_index'));
-    assert.ok(await original.indexExists('userId_1_date_-1__id_-1'));
-
+    assert.equal(result.date.toISOString(), existing.date.toISOString());
+    assert.equal(
+      (
+        await query(
+          "SELECT * FROM pg_indexes WHERE schemaname='folio' AND indexname IN ('existing_custom_index','transactions_history')"
+        )
+      ).rows.length,
+      2
+    );
     const app = require('../src/app');
     await request(app).get('/health').expect(200);
+    const login = await request(app)
+      .post('/auth/login')
+      .send({ email: user.email, password: 'legacy-test-only' })
+      .expect(200);
+    assert.equal(login.body.user.weeklyBudget, 50);
     const response = await request(app)
       .post('/auth/register')
       .set('Origin', origin)
@@ -64,11 +73,9 @@ test('production configuration keeps legacy records intact and issues secure coo
     assert.match(cookie, /^__Host-folio=/);
     assert.match(cookie, /Path=\/.*HttpOnly.*Secure.*SameSite=Lax/);
     assert.equal(response.body.token, undefined);
-    await disconnectDb();
+    await teardownTestDb();
     await request(app).get('/health').expect(503);
   } finally {
-    await client.close();
-    await disconnectDb();
-    await instance.stop();
+    await teardownTestDb();
   }
 });

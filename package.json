@@ -5,7 +5,7 @@
     "node": ">=24.15.0"
   },
   "scripts": {
-    "lint": "biome lint backend/src backend/tests frontend/src tests scripts",
+    "lint": "biome lint backend/src backend/tests backend/scripts frontend/src tests scripts",
     "demo": "node scripts/demo.mjs",
     "test": "npm --prefix backend test && npm --prefix frontend test -- --run",
     "test:e2e": "node tests/browser.mjs",

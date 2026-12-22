@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
-const mongoose = require('mongoose');
+const { isReady } = require('./db');
 const { rateLimit } = require('express-rate-limit');
 const { origins, trustedProxies } = require('./config');
 const transactionsRouter = require('./routes/transactions');
@@ -26,8 +26,8 @@ if (process.env.NODE_ENV !== 'test') {
   // Never log credentials, request bodies or free-text searches.
   app.use(morgan(':method :status :response-time ms'));
 }
-app.get('/health', (_req, res) => {
-  const ready = mongoose.connection.readyState === 1;
+app.get('/health', async (_req, res) => {
+  const ready = await isReady();
   res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable' });
 });
 app.use(
@@ -48,12 +48,12 @@ app.use((_req, res) => sendError(res, 404, 'Route not found.', 'NOT_FOUND'));
 
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
-  if (err.code === 11000 && err.keyPattern?.email) {
+  if (err.code === '23505' && err.constraint === 'users_email_key') {
     return sendError(res, 409, 'Email is already registered.', 'CONFLICT');
   }
   if (err.status === 413) return sendError(res, 413, 'Request is too large.', 'TOO_LARGE');
   if (err.status === 415) return sendError(res, 415, 'Unsupported encoding.', 'UNSUPPORTED');
-  if (err.status === 400 || ['ValidationError', 'CastError'].includes(err.name)) {
+  if (err.status === 400 || ['23514', '22001', '22021', '22003', '22P02'].includes(err.code)) {
     return sendError(res, 400, 'Invalid request data.', 'VALIDATION_ERROR');
   }
   console.error('API error', req.method, req.route?.path, err.name);
