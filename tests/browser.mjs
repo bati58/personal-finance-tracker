@@ -62,6 +62,12 @@ try {
     if (['error', 'warning'].includes(event.type())) errors.push(event.text());
   });
   const button = (name) => page.getByRole('button', { name, exact: true });
+  const profileMenu = page.getByRole('button', { name: /Profile menu for/ });
+  const accountItem = (name) => page.getByRole('menuitem', { name, exact: true });
+  const accountAction = async (name) => {
+    await profileMenu.click();
+    await accountItem(name).click();
+  };
   const field = (name) => page.getByLabel(name, { exact: true });
   const shot = async (name, width, height) => {
     await page.setViewportSize({ width, height });
@@ -148,6 +154,49 @@ try {
   await page.locator('.outgoing .comparison').getByText('35.8% less').waitFor();
   await page.locator('.recharts-surface').first().waitFor();
   await shot('overview', 1440, 940);
+  const mainNav = page.getByRole('navigation', { name: 'Main' });
+  const overview = mainNav.getByRole('link', { name: 'Overview' });
+  const transactions = mainNav.getByRole('link', { name: 'Transactions' });
+  assert.equal(await overview.getAttribute('aria-current'), 'page');
+  await profileMenu.press('ArrowDown');
+  await accountItem('Profile').waitFor();
+  assert.equal(await accountItem('Profile').evaluate((el) => el === document.activeElement), true);
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await accountItem('Settings').evaluate((el) => el === document.activeElement), true);
+  await page.keyboard.press('Escape');
+  await page.getByRole('menu').waitFor({ state: 'hidden' });
+  assert.equal(await profileMenu.evaluate((el) => el === document.activeElement), true);
+  await profileMenu.click();
+  await shot('profile-menu', 1440, 940);
+  await transactions.click();
+  await page.getByRole('menu').waitFor({ state: 'hidden' });
+  await page.getByText('120 results').waitFor();
+  assert.equal(await transactions.getAttribute('aria-current'), 'page');
+  await overview.click();
+  await page.getByText('ETB 3,687.10 remaining').waitFor();
+  await accountAction('Profile');
+  const dialog = page.getByRole('dialog');
+  assert.equal(await dialog.getByLabel('Email address').inputValue(), email);
+  await shot('profile', 1440, 940);
+  await field('Full name').fill('Sam Taylor');
+  await button('Save changes').click();
+  await page.getByRole('button', { name: 'Profile menu for Sam Taylor' }).waitFor();
+  await page.reload();
+  await page.getByRole('button', { name: 'Profile menu for Sam Taylor' }).waitFor();
+  await accountAction('Profile');
+  await field('Full name').fill('Sam Rivera');
+  await button('Save changes').click();
+  await page.getByRole('button', { name: 'Profile menu for Sam Rivera' }).waitFor();
+  await accountAction('Settings');
+  await button('System').click();
+  assert.equal(await page.evaluate(() => localStorage.getItem('folio.theme')), null);
+  await button('Dark').click();
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+  await shot('settings-dark', 1440, 940);
+  await button('Light').click();
+  await dialog.getByRole('button', { name: /Weekly budget/ }).click();
+  assert.equal(await field('Amount (ETB)').inputValue(), '8500');
+  await button('Cancel').click();
   await button('Switch to dark mode').click();
   await shot('overview-dark', 1440, 940);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -165,6 +214,11 @@ try {
   await shot('overview-tablet', 820, 1024);
   await shot('overview-phone', 390, 844);
   await shot('overview-small', 320, 680);
+  await profileMenu.click();
+  await shot('profile-menu-phone', 320, 680);
+  await accountItem('Settings').click();
+  await shot('settings-phone', 320, 680);
+  await button('Close').click();
   await field('Chart view').selectOption('net');
   await button('Previous week').click();
   await page.locator('.summary').getByText('ETB 9,000.00').waitFor();
@@ -189,6 +243,10 @@ try {
   await button('Switch to light mode').click();
   await button('Next page').click();
   await page.getByText('Page 2 of 8').waitFor();
+  await accountAction('Settings');
+  await button('Close').click();
+  assert.equal(await page.getByText('Page 2 of 8').isVisible(), true);
+  assert.equal(await transactions.getAttribute('aria-current'), 'page');
   await field('Search').fill('Fresh market');
   await button('Apply').click();
   await page.getByText('1 result', { exact: true }).waitFor();
@@ -205,7 +263,7 @@ try {
   assert.match(csv, /Fresh market.*1367\.40/);
   assert.doesNotMatch(csv, /Salary/);
 
-  await button('Sign out').click();
+  await accountAction('Log out');
   await field('Email address').fill(email);
   await field('Password').fill(password);
   await button('Sign in').click();
@@ -214,8 +272,8 @@ try {
   await button('Remove').click();
   await button('Set budget').waitFor();
   await button('Switch to dark mode').click();
+  await accountAction('Settings');
   await button('Change password').click();
-  const dialog = page.getByRole('dialog');
   const submitPassword = (name) => dialog.getByRole('button', { name, exact: true }).click();
   const changed = randomUUID();
   const reset = randomUUID();
@@ -232,7 +290,7 @@ try {
   await field('Password').fill(changed);
   await button('Sign in').click();
   await button('Set budget').waitFor();
-  await button('Sign out').click();
+  await accountAction('Log out');
   await button('Sign in').waitFor();
   await field('Email address').fill(email);
   await button('Forgot password?').click();
@@ -250,10 +308,11 @@ try {
   await field('Password').fill(reset);
   await button('Sign in').click();
   await button('Set budget').waitFor();
-  await button('Sign out').click();
+  await accountAction('Log out');
   await button('Sign in').waitFor();
   assert.deepEqual(errors, []);
   assert.deepEqual(accessibilityIssues, []);
+  console.log('PASS: main navigation, keyboard menu, profile persistence, settings and logout.');
   console.log('PASS: sticky navigation, saved theme, password change, recovery and fresh login.');
   console.log('PASS: axe WCAG 2.1 A and AA checks on captured screens.');
   console.log(

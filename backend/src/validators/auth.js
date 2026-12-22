@@ -19,6 +19,8 @@ const registerSchema = loginSchema.extend({
   )
 });
 
+const profileSchema = registerSchema.pick({ name: true }).strict();
+
 const changePasswordSchema = z
   .object({
     currentPassword: loginSchema.shape.password,
@@ -41,4 +43,10 @@ const resetPasswordSchema = z
   })
   .strict();
 
-module.exports = { registerSchema, loginSchema, changePasswordSchema, resetPasswordSchema };
+module.exports = {
+  registerSchema,
+  loginSchema,
+  profileSchema,
+  changePasswordSchema,
+  resetPasswordSchema
+};

@@ -185,6 +185,21 @@ test('breakdown includes every expense even when more than five categories are p
   expect(body.weeks.at(-1).total_debit).toBe(28);
 });
 
+test('profile edits are authenticated and scoped to the signed-in account name', async () => {
+  const original = (await request(app).get('/auth/me').set(other)).body.user;
+  const update = (data) => request(app).patch('/auth/profile').set(owner).send(data);
+  await request(app).patch('/auth/profile').send({ name: 'Alex' }).expect(401);
+  await update({ name: '  ' }).expect(400);
+  await update({ name: 'Alex', email: original.email }).expect(400);
+  await update({ name: 'Alex', id: original.id }).expect(400);
+  const { body } = await update({ name: '  ሳም Alex  ' }).expect(200);
+  expect(body.user.name).toBe('ሳም Alex');
+  expect(body.user.id).toBe(userId);
+  expect(body.user.password_hash).toBeUndefined();
+  expect((await request(app).get('/auth/me').set(owner)).body.user).toEqual(body.user);
+  expect((await request(app).get('/auth/me').set(other)).body.user).toEqual(original);
+});
+
 test('budget updates persist for the owner only and can be cleared', async () => {
   await request(app).put('/auth/budget').set(owner).send({ amount: 0 }).expect(400);
   await request(app).put('/auth/budget').set(owner).send({ amount: 300.25 }).expect(200);

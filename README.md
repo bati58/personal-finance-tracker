@@ -42,11 +42,15 @@ npm --prefix frontend ci
 
 5. Visit [the app](http://localhost:5173) and sign in or create an account. Application accounts are separate from PostgreSQL roles. The development API defaults to [localhost on port 8000](http://localhost:8000/health). Use the same hostname for both services. Change `frontend/.env` only when you need to override `VITE_API_URL`.
 
-## Passwords and appearance
+## Navigation and account settings
 
-Select the moon or sun on the sign-in screen or navigation bar to switch themes. Folio follows the device theme until you choose one, then stores the preference in this browser. The navigation bar stays at the top of Overview and Transactions when scrolling.
+The sticky navigation bar shows **Overview** and **Transactions**. Select your initials at the top right to open the account menu. You can also use the arrow keys to move through the menu and Escape to close it.
 
-To update your password, choose **Change password** under your name or the key icon on small screens. Enter your current password and confirm the new one. A password change or reset ends existing sessions for this account, including bearer tokens. Sign in again with the new password. Local files containing initial login details will still contain the previous password.
+- **Profile** displays your email and join date. Edit your full name and select **Save changes** to update it in PostgreSQL.
+- **Settings** lets you select Light, Dark or System, manage your weekly budget and change your password. Theme choices apply to this browser. The moon or sun in the navigation bar also switches themes.
+- **Log out** ends your current session.
+
+To update your password, choose **Settings → Change password**. Enter your current password and confirm the new one. A password change or reset ends existing sessions for this account, including bearer tokens. Sign in again with the new password. Local files containing initial login details will still contain the previous password.
 
 ### Forgotten password
 
@@ -114,6 +118,7 @@ Routes below are relative to Express. The development SPA sends `X-Session: cook
 | `POST /auth/register` | Accepts name, email and password. Use at least eight characters and at most 72 UTF-8 bytes for new passwords |
 | `POST /auth/login` | Accepts email and password |
 | `GET /auth/me` | Retrieves the current account, including its weekly budget |
+| `PATCH /auth/profile` | Updates only the authenticated user's `name` and returns the updated profile |
 | `POST /auth/logout` | Ends the current cookie session |
 | `PUT /auth/password` | Requires authentication, `currentPassword` and `newPassword`. Returns 204 on success |
 | `POST /auth/reset-password` | Accepts `email`, a single-use `code` and `newPassword`. Returns 204 on success |

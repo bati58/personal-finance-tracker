@@ -5,6 +5,7 @@ const User = require('../models/User');
 const {
   registerSchema,
   loginSchema,
+  profileSchema,
   changePasswordSchema,
   resetPasswordSchema
 } = require('../validators/auth');
@@ -98,6 +99,11 @@ router.post('/logout', async (req, res) => {
 });
 
 router.get('/me', authMiddleware, (req, res) => res.json({ user: req.user }));
+
+router.patch('/profile', authMiddleware, validate(profileSchema), async (req, res) => {
+  const user = await User.setName(req.user.id, req.validated.name);
+  return res.json({ user });
+});
 
 router.put('/budget', authMiddleware, validate(budgetSchema), async (req, res) => {
   const user = await User.setBudget(req.user.id, req.validated.amount);

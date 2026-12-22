@@ -2,8 +2,6 @@ import { useEffect, useState, lazy, Suspense } from 'react';
 import {
   LayoutGrid,
   ArrowRightLeft,
-  LogOut,
-  KeyRound,
   Plus,
   CheckCircle2,
   X,
@@ -15,12 +13,14 @@ import { request, errorMessage } from '../api';
 import { personalApp } from '../config';
 import { Brand, Feedback } from './Shared';
 import ThemeToggle from './ThemeToggle';
+import AccountMenu from './AccountMenu';
 import TransactionList from './TransactionList';
 import { moveDate, shortDate, weekStart } from '../finance';
 
 const WeeklyReport = lazy(() => import('./WeeklyReport'));
 const Editor = lazy(() => import('./TransactionForm'));
 const PasswordDialog = lazy(() => import('./PasswordDialog'));
+const AccountDialog = lazy(() => import('./AccountDialog'));
 const historyOpen = () => window.location.hash === '#transactions';
 
 function WeekPicker({ week, setWeek }) {
@@ -69,7 +69,7 @@ export default function Dashboard({ user, setUser, onSignOut }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
-  const [changingPassword, setChangingPassword] = useState(false);
+  const [accountView, setAccountView] = useState(null);
   const [week, setWeek] = useState(weekStart);
   const [preset, setPreset] = useState({});
 
@@ -98,10 +98,12 @@ export default function Dashboard({ user, setUser, onSignOut }) {
     if (account) setUser(account);
     else setRevision((version) => version + 1);
     setEditor(null);
+    setAccountView(null);
     setMessage(text);
   }
 
   async function logout() {
+    setError('');
     setSigningOut(true);
     try {
       await request('/auth/logout', { method: 'POST' });
@@ -110,6 +112,16 @@ export default function Dashboard({ user, setUser, onSignOut }) {
       setError(`Unable to sign out. ${errorMessage(failure)}`);
       setSigningOut(false);
     }
+  }
+
+  function accountAction(action) {
+    if (action === 'logout') return logout();
+    if (action === 'budget') {
+      setAccountView(null);
+      setEditor({ mode: 'budget' });
+      return;
+    }
+    setAccountView(action);
   }
 
   return (
@@ -129,41 +141,7 @@ export default function Dashboard({ user, setUser, onSignOut }) {
           </nav>
           <div className="account">
             <ThemeToggle />
-            <span className="avatar" aria-hidden="true">
-              {user.name
-                .trim()
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((part) => part[0])
-                .join('')
-                .toUpperCase()}
-            </span>
-            <div className="account-details">
-              <span className="account-name">{user.name}</span>
-              {import.meta.env.VITE_LOCAL_DEMO !== 'true' && (
-                <button
-                  type="button"
-                  className="text-button change-password"
-                  title="Change password"
-                  aria-label="Change password"
-                  onClick={() => setChangingPassword(true)}
-                  disabled={signingOut}
-                >
-                  <KeyRound size={15} />
-                  <span>Change password</span>
-                </button>
-              )}
-            </div>
-            <button
-              type="button"
-              title="Sign out"
-              aria-label="Sign out"
-              className="icon-button"
-              disabled={signingOut}
-              onClick={logout}
-            >
-              <LogOut size={18} />
-            </button>
+            <AccountMenu user={user} busy={signingOut} onSelect={accountAction} />
           </div>
         </div>
       </header>
@@ -208,13 +186,23 @@ export default function Dashboard({ user, setUser, onSignOut }) {
           preset={preset}
         />
       </main>
-      {changingPassword && (
+      {accountView && (
         <Suspense fallback={<Feedback>Loading account…</Feedback>}>
-          <PasswordDialog
-            email={user.email}
-            onClose={() => setChangingPassword(false)}
-            onSuccess={onSignOut}
-          />
+          {accountView === 'password' ? (
+            <PasswordDialog
+              email={user.email}
+              onClose={() => setAccountView('settings')}
+              onSuccess={onSignOut}
+            />
+          ) : (
+            <AccountDialog
+              view={accountView}
+              user={user}
+              onClose={() => setAccountView(null)}
+              onSaved={saved}
+              onAction={accountAction}
+            />
+          )}
         </Suspense>
       )}
       {editor && (

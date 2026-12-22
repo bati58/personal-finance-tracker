@@ -65,6 +65,14 @@ async function replacePassword({ email, hash, resetDigest, passwordHash }) {
   });
 }
 
+async function setName(id, name) {
+  const result = await query(
+    `UPDATE public.users SET name=$2, updated_at=now() WHERE id=$1 RETURNING ${fields}`,
+    [id, name]
+  );
+  return publicUser(result.rows[0]);
+}
+
 async function setBudget(id, cents) {
   const result = await query(
     `UPDATE public.users SET weekly_budget_cents=$2, updated_at=now()
@@ -74,4 +82,4 @@ async function setBudget(id, cents) {
   return publicUser(result.rows[0]);
 }
 
-module.exports = { create, findById, credentials, setBudget, saveResetCode, replacePassword };
+module.exports = { create, findById, credentials, setName, setBudget, saveResetCode, replacePassword };

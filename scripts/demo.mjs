@@ -17,7 +17,11 @@ const { connectDb, disconnectDb } = apiRequire('./src/db');
 const host = '127.0.0.1';
 const port = Number(process.env.DEMO_PORT || 4174);
 const origin = `http://${host}:${port}`;
-const outDir = path.join(frontend, 'node_modules/.cache/folio-demo');
+const outDir = path.join(
+  frontend,
+  'node_modules/.cache',
+  process.argv.includes('--check') ? 'folio-demo-check' : 'folio-demo'
+);
 const randomKey = () => randomBytes(32).toString('hex');
 
 async function seed() {
@@ -64,14 +68,12 @@ try {
     next();
   });
   web.post('/api/auth/register', (_req, res) => {
-    res
-      .status(403)
-      .json({
-        error: {
-          code: 'PREVIEW_ONLY',
-          message: 'Create your account in the personal tracker at http://localhost:5173.'
-        }
-      });
+    res.status(403).json({
+      error: {
+        code: 'PREVIEW_ONLY',
+        message: 'Create your account in the personal tracker at http://localhost:5173.'
+      }
+    });
   });
   web.post('/api/sample', async (req, res) => {
     if (!browserSession(req) || req.get('Origin') !== origin) return res.sendStatus(403);
@@ -113,7 +115,8 @@ try {
       await page.getByLabel('Password', { exact: true }).fill('FolioDemo2026!');
       await page.getByRole('button', { name: 'Sign in' }).click();
       await page.getByText('ETB 3,687.10 remaining').waitFor();
-      await page.getByRole('button', { name: 'Sign out' }).click();
+      await page.getByRole('button', { name: /Profile menu for/ }).click();
+      await page.getByRole('menuitem', { name: 'Log out' }).click();
       await page.getByText('Explore sample account').click();
       await page.getByText('ETB 3,687.10 remaining').waitFor();
       console.log('PASS: preview loaded the sample budget and ledger.');

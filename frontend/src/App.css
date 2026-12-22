@@ -149,6 +149,11 @@
 }
 
 /* Navigation and layout */
+small,
+.hint {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
 .wrap {
   width: min(calc(100% - 88px), 1180px);
   margin-inline: auto;
@@ -217,15 +222,76 @@ nav a[aria-current] {
 .account .theme-toggle {
   margin-right: 10px;
 }
-.account-details {
-  display: grid;
-  gap: 2px;
-  justify-items: start;
+.account-menu {
+  position: relative;
 }
-.change-password {
-  gap: 4px;
-  font-size: 0.76rem;
-  font-weight: 550;
+.profile-trigger {
+  gap: 10px;
+  padding: 5px 9px 5px 5px;
+  border-radius: 24px;
+}
+.profile-trigger:hover,
+.profile-trigger[aria-expanded="true"] {
+  background: var(--soft);
+}
+.profile-trigger > svg {
+  color: var(--muted);
+}
+.profile-trigger:where([aria-expanded="true"]) > svg {
+  transform: rotate(180deg);
+}
+.account-popover {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  width: min(268px, calc(100vw - 32px));
+  max-height: calc(100dvh - 82px);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow:
+    0 14px 38px #062a2426,
+    0 2px 6px #062a240d;
+  border-radius: 16px;
+  padding: 7px;
+}
+.menu-identity {
+  display: grid;
+  gap: 3px;
+  padding: 9px 12px 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+.menu-identity small,
+.profile-card small,
+.settings-list small {
+  font-weight: 450;
+}
+.account-popover button,
+.settings-list button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  background: var(--surface);
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+}
+.account-popover button:where(:hover, :focus-visible),
+.settings-list button:where(:hover) {
+  background: var(--soft);
+}
+.account-popover .menu-logout {
+  color: var(--red);
+}
+.account-popover [role="menuitem"]:focus-visible {
+  outline-offset: -2px;
+  outline-width: 2px;
+}
+.account-popover .menu-logout:hover,
+.account-popover .menu-logout:focus-visible {
+  background: var(--warning-bg);
 }
 .avatar,
 .badge {
@@ -241,6 +307,9 @@ nav a[aria-current] {
   color: #08483f;
   font-size: 0.85rem;
   font-weight: 700;
+}
+.avatar::before {
+  content: attr(data-initials);
 }
 .account-name {
   max-width: 150px;
@@ -484,11 +553,6 @@ nav a[aria-current] {
   border-radius: 10px;
   background: var(--soft);
   min-height: 168px;
-}
-small,
-.hint {
-  color: var(--muted);
-  font-size: 0.86rem;
 }
 .budget-info {
   display: flex;
@@ -752,6 +816,63 @@ small,
 }
 
 /* Modal and status messages */
+.profile-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.profile-card {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: var(--active);
+  border-radius: 14px;
+  padding: 16px;
+}
+.profile-card .avatar {
+  width: 52px;
+  height: 52px;
+  font-size: 1.08rem;
+}
+.profile-card small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  color: var(--green);
+}
+.profile-form input:read-only {
+  background: var(--soft);
+  color: var(--muted);
+}
+.appearance h3 {
+  margin-bottom: 10px;
+}
+.theme-picker {
+  margin: 0;
+  min-width: 0;
+  border: none;
+}
+.settings-list {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 4px;
+}
+.settings-list button {
+  min-height: 54px;
+}
+.settings-list button > svg:first-child {
+  color: var(--green);
+}
+.settings-list button > svg:last-child {
+  color: var(--muted);
+  margin-left: auto;
+}
+.settings-list small {
+  display: block;
+  margin-top: 3px;
+}
 .dialog-paper.MuiDialog-paper {
   background: var(--surface);
   color: var(--text);
@@ -792,6 +913,12 @@ small,
   width: 50%;
   padding: 9px;
   color: var(--muted);
+}
+.appearance .theme-picker button {
+  width: auto;
+  flex: 1;
+  padding: 10px 4px;
+  font-size: 0.85rem;
 }
 .segmented button[aria-pressed="true"] {
   background: var(--surface);
@@ -836,21 +963,11 @@ small,
   .filter-row {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .account-name,
-  .change-password span {
+  .account-name {
     display: none;
   }
-  .change-password {
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-  }
-  .change-password:hover {
-    background: var(--soft);
-  }
-  .change-password svg {
-    width: 18px;
-    height: 18px;
+  .profile-trigger {
+    gap: 5px;
   }
   .account {
     gap: 4px;
@@ -896,8 +1013,12 @@ small,
   }
 }
 @media (max-width: 680px) {
-  .avatar {
-    display: none;
+  .appearance .theme-picker button {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .nav .profile-trigger {
+    padding-block: 2px;
   }
   .auth-layout {
     display: block;
