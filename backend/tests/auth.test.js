@@ -1,3 +1,5 @@
+const { test, before: beforeAll, after: afterAll, afterEach } = require('node:test');
+const { expect } = require('expect');
 const request = require('supertest');
 const { setupTestDb, clearDb, teardownTestDb } = require('./setupTestDb');
 const { registerUser, loginUser } = require('./helpers');
@@ -37,9 +39,7 @@ test('returns current user from /auth/me with token', async () => {
   const loginResponse = await loginUser(app);
   const token = loginResponse.body.token;
 
-  const response = await request(app)
-    .get('/auth/me')
-    .set('Authorization', `Bearer ${token}`);
+  const response = await request(app).get('/auth/me').set('Authorization', `Bearer ${token}`);
 
   expect(response.status).toBe(200);
   expect(response.body.user).toBeDefined();

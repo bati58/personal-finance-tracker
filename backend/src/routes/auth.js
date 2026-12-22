@@ -1,77 +1,65 @@
 const express = require('express');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
+const { rateLimit } = require('express-rate-limit');
+const auth = require('../services/auth');
 const User = require('../models/User');
 const { registerSchema, loginSchema } = require('../validators/auth');
-const { sendError, sendValidationError } = require('../utils/errors');
-const { authMiddleware } = require('../middleware/auth');
+const { budgetSchema } = require('../validators/transaction');
+const validate = require('../middleware/validate');
+const { sendError } = require('../utils/errors');
+const {
+  authMiddleware,
+  browserSession,
+  cookieName,
+  cookieOptions,
+  sessionToken
+} = require('../middleware/auth');
 
 const router = express.Router();
+const authLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 15,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (_req, res) =>
+    sendError(res, 429, 'Too many attempts. Try again in 15 minutes.', 'RATE_LIMIT')
+});
 
-function signToken(user) {
-  const secret = process.env.JWT_SECRET;
-  const expiresIn = process.env.JWT_EXPIRES_IN || '7d';
-  return jwt.sign(
-    { sub: user.id, email: user.email, name: user.name },
-    secret,
-    { expiresIn }
-  );
+async function respond(req, res, user, status) {
+  if (!browserSession(req)) return res.status(status).json({ user, token: auth.signToken(user) });
+  const previous = sessionToken(req);
+  const token = await auth.createSession(user.id);
+  if (previous) await auth.revokeSession(previous);
+  res.cookie(cookieName, token, { ...cookieOptions, maxAge: auth.SESSION_MS });
+  return res.status(status).json({ user });
 }
 
-router.post('/register', async (req, res, next) => {
-  try {
-    const parsed = registerSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return sendValidationError(res, 'Invalid registration data', parsed.error.flatten());
-    }
-
-    const { name, email, password } = parsed.data;
-    const existing = await User.findOne({ email: email.toLowerCase().trim() });
-    if (existing) {
-      return sendError(res, 409, 'Email is already registered', 'CONFLICT');
-    }
-
-    const passwordHash = await bcrypt.hash(password, 10);
-    const user = await User.create({
-      name: name.trim(),
-      email: email.toLowerCase().trim(),
-      passwordHash
-    });
-
-    const token = signToken(user.toJSON());
-    return res.status(201).json({ user, token });
-  } catch (err) {
-    return next(err);
-  }
+router.post('/register', authLimit, validate(registerSchema), async (req, res) => {
+  const user = await auth.register(req.validated);
+  return respond(req, res, user, 201);
 });
 
-router.post('/login', async (req, res, next) => {
-  try {
-    const parsed = loginSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return sendValidationError(res, 'Invalid login data', parsed.error.flatten());
-    }
-
-    const { email, password } = parsed.data;
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
-    if (!user) {
-      return sendError(res, 401, 'Invalid email or password', 'UNAUTHORIZED');
-    }
-
-    const isValid = await bcrypt.compare(password, user.passwordHash);
-    if (!isValid) {
-      return sendError(res, 401, 'Invalid email or password', 'UNAUTHORIZED');
-    }
-
-    const token = signToken(user.toJSON());
-    return res.json({ user: user.toJSON(), token });
-  } catch (err) {
-    return next(err);
-  }
+router.post('/login', authLimit, validate(loginSchema), async (req, res) => {
+  const user = await auth.login(req.validated);
+  if (!user) return sendError(res, 401, 'Invalid email or password.', 'UNAUTHORIZED');
+  return respond(req, res, user, 200);
 });
 
-router.get('/me', authMiddleware, async (req, res) => {
-  return res.json({ user: req.user });
+router.post('/logout', async (req, res) => {
+  const token = sessionToken(req);
+  if (token) await auth.revokeSession(token);
+  if (browserSession(req)) res.clearCookie(cookieName, cookieOptions);
+  return res.sendStatus(204);
+});
+
+router.get('/me', authMiddleware, (req, res) => res.json({ user: req.user }));
+
+router.put('/budget', authMiddleware, validate(budgetSchema), async (req, res) => {
+  const user = await User.findByIdAndUpdate(
+    req.user.id,
+    { $set: { weeklyBudgetCents: req.validated.amount } },
+    { returnDocument: 'after', runValidators: true }
+  );
+  return res.json({ user });
 });
 
 module.exports = router;

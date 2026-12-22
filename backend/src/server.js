@@ -1,20 +1,41 @@
 require('dotenv').config();
 
+const { validateConfig } = require('./config');
+const { connectDb, disconnectDb } = require('./db');
 const app = require('./app');
-const { connectDb } = require('./db');
 
-const PORT = process.env.PORT || 8000;
-if (!process.env.JWT_SECRET) {
-  console.warn('JWT_SECRET is not set. Auth will fail until it is configured.');
+async function start() {
+  try {
+    validateConfig();
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+    return;
+  }
+  const port = Number(process.env.PORT || 8000);
+  await connectDb();
+  const server = app.listen(port, (error) => {
+    if (error) {
+      console.error('Unable to listen on configured port.');
+      process.exitCode = 1;
+      void disconnectDb();
+    } else {
+      console.log('API listening on port', port);
+    }
+  });
+  const shutdown = () => {
+    server.close(() =>
+      disconnectDb().catch(() => {
+        process.exitCode = 1;
+      })
+    );
+  };
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
 }
 
-connectDb()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`API running on http://localhost:${PORT}`);
-    });
-  })
-  .catch((err) => {
-    console.error('Failed to connect to MongoDB', err);
-    process.exit(1);
-  });
+start().catch(async (error) => {
+  console.error('API startup failed. Check database connectivity and indexes.', error.name);
+  process.exitCode = 1;
+  await disconnectDb();
+});

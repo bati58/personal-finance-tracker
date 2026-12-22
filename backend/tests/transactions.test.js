@@ -1,3 +1,5 @@
+const { test, before: beforeAll, after: afterAll, afterEach } = require('node:test');
+const { expect } = require('expect');
 const request = require('supertest');
 const { setupTestDb, clearDb, teardownTestDb } = require('./setupTestDb');
 const { getAuthToken } = require('./helpers');
@@ -26,15 +28,12 @@ test('creates, reads, updates, and deletes a transaction', async () => {
   const token = await getAuthToken(app);
   const headers = { Authorization: `Bearer ${token}` };
 
-  const createResponse = await request(app)
-    .post('/transactions')
-    .set(headers)
-    .send({
-      type: 'debit',
-      amount: 25.5,
-      category: 'Groceries',
-      date: new Date().toISOString()
-    });
+  const createResponse = await request(app).post('/transactions').set(headers).send({
+    type: 'debit',
+    amount: 25.5,
+    category: 'Groceries',
+    date: new Date().toISOString()
+  });
 
   expect(createResponse.status).toBe(201);
   expect(createResponse.body.id).toBeDefined();
@@ -53,8 +52,6 @@ test('creates, reads, updates, and deletes a transaction', async () => {
   expect(updateResponse.body.amount).toBe(40);
   expect(updateResponse.body.category).toBe('Food');
 
-  const deleteResponse = await request(app)
-    .delete(`/transactions/${txId}`)
-    .set(headers);
+  const deleteResponse = await request(app).delete(`/transactions/${txId}`).set(headers);
   expect(deleteResponse.status).toBe(204);
 });

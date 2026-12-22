@@ -1,13 +1,17 @@
+// Keep every accepted dollar value within the cent precision of a JS number.
+const MAX_CENTS = 99_999_999_999_999;
+
 function dollarsToCents(amount) {
-  const number = Number(amount);
-  if (!Number.isFinite(number)) {
-    throw new Error('Invalid amount');
-  }
-  return Math.round(number * 100);
+  if (typeof amount !== 'string' && typeof amount !== 'number') return NaN;
+  const value = String(amount).trim();
+  if (!/^\d{1,12}(?:\.\d{1,2})?$/.test(value)) return NaN;
+  const [whole, fraction = ''] = value.split('.');
+  return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
 }
 
 function centsToDollars(cents) {
-  return Number((cents / 100).toFixed(2));
+  if (!Number.isSafeInteger(cents)) throw new RangeError('Invalid cent total');
+  return cents / 100;
 }
 
-module.exports = { dollarsToCents, centsToDollars };
+module.exports = { MAX_CENTS, dollarsToCents, centsToDollars };

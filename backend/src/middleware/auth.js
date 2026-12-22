@@ -1,25 +1,34 @@
-const jwt = require('jsonwebtoken');
+const cookie = require('cookie');
+const User = require('../models/User');
 const { sendError } = require('../utils/errors');
+const { sessionUser, verifyToken } = require('../services/auth');
 
-function authMiddleware(req, res, next) {
-  const header = req.headers.authorization || '';
-  const [scheme, token] = header.split(' ');
+const production = process.env.NODE_ENV === 'production';
+const cookieName = production
+  ? '__Host-folio'
+  : process.env.FOLIO_DEMO === 'true'
+    ? 'folio-preview'
+    : 'folio';
+const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: production, path: '/' };
 
-  if (scheme !== 'Bearer' || !token) {
-    return sendError(res, 401, 'Missing or invalid authorization token', 'UNAUTHORIZED');
-  }
-
-  try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = {
-      id: payload.sub,
-      email: payload.email,
-      name: payload.name
-    };
-    return next();
-  } catch (err) {
-    return sendError(res, 401, 'Invalid or expired token', 'UNAUTHORIZED');
-  }
+// A non-simple header requires a successful CORS preflight on cross-origin requests.
+function browserSession(req) {
+  return req.get('X-Session') === 'cookie';
 }
 
-module.exports = { authMiddleware };
+function sessionToken(req) {
+  if (!browserSession(req)) return undefined;
+  return cookie.parse(req.headers.cookie || '')[cookieName];
+}
+
+async function authMiddleware(req, res, next) {
+  const token = sessionToken(req);
+  const bearer = /^Bearer (\S+)$/i.exec(req.get('Authorization') || '');
+  const userId = token ? await sessionUser(token) : bearer && verifyToken(bearer[1]);
+  const user = userId && (await User.findById(userId));
+  if (!user) return sendError(res, 401, 'Sign in to continue.', 'UNAUTHORIZED');
+  req.user = user;
+  return next();
+}
+
+module.exports = { authMiddleware, sessionToken, browserSession, cookieName, cookieOptions };

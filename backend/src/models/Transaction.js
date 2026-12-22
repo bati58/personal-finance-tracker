@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { centsToDollars } = require('../utils/money');
+const { centsToDollars, MAX_CENTS } = require('../utils/money');
 
 const transactionSchema = new mongoose.Schema(
   {
@@ -17,13 +17,17 @@ const transactionSchema = new mongoose.Schema(
     amountCents: {
       type: Number,
       required: true,
-      min: 1
+      min: 1,
+      max: MAX_CENTS,
+      validate: Number.isSafeInteger
     },
     category: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
+      maxlength: 64
     },
+    note: { type: String, trim: true, maxlength: 180, default: '' },
     date: {
       type: Date,
       required: true
@@ -32,8 +36,11 @@ const transactionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+transactionSchema.index({ userId: 1, date: -1, _id: -1 });
+transactionSchema.index({ userId: 1, type: 1, date: -1, _id: -1 });
+
 transactionSchema.set('toJSON', {
-  transform: (doc, ret) => {
+  transform: (_doc, ret) => {
     ret.id = ret._id.toString();
     ret.amount = centsToDollars(ret.amountCents);
     delete ret._id;
