@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { historyQuery, localInput, money, moveDate, validAmount, weekStart } from './finance';
 
 describe('ledger display and validation', () => {
-  it('keeps cents and currency signs', () => {
-    expect(money(-1000.09)).toBe('-$1,000.09');
-    expect(money(0)).toBe('$0.00');
+  it('shows Ethiopian birr and two decimal places', () => {
+    expect(money(-1000.09)).toBe('-ETB 1,000.09');
+    expect(money(0)).toBe('ETB 0.00');
     for (const amount of ['1', '2.0', '0.01', ' 37.35 ']) expect(validAmount(amount)).toBe(true);
     for (const amount of ['', '0', '0.001', '-1', '12.', '1e5', '1234567890123']) {
       expect(validAmount(amount)).toBe(false);

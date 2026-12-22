@@ -1,9 +1,9 @@
 const { z } = require('zod');
-const { MAX_CENTS, dollarsToCents } = require('../utils/money');
+const { MAX_CENTS, birrToMinorUnits } = require('../utils/money');
 
 const amount = z
   .union([z.number(), z.string()])
-  .transform(dollarsToCents)
+  .transform(birrToMinorUnits)
   .pipe(z.number().int().min(1).max(MAX_CENTS));
 const type = z.enum(['credit', 'debit']);
 const category = z.string().trim().min(1).max(64);

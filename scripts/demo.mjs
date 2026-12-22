@@ -22,33 +22,14 @@ const randomKey = () => randomBytes(32).toString('hex');
 
 async function seed() {
   const { register } = apiRequire('./src/services/auth');
-  const User = apiRequire('./src/models/User');
-  const Transaction = apiRequire('./src/models/Transaction');
+  const { seedLedger } = apiRequire('./scripts/seed');
   const account = await register({
     name: 'Sam Rivera',
     email: 'sam@example.test',
     // Public fixture for the isolated, disposable demo only.
     password: 'FolioDemo2026!'
   });
-  await User.setBudget(account.id, 85000);
-
-  const entries = [];
-  function add(category, type, amountCents, weeks = 0, note = '') {
-    const date = new Date();
-    date.setDate(date.getDate() - 7 * weeks);
-    entries.push({ category, type, amount: amountCents, date, note });
-  }
-  for (let i = 1; i < 8; i++) {
-    add('Freelance', 'credit', [0, 165000, 86000, 190000, 125000, 145000, 110000, 155000][i], i);
-    add('Housing', 'debit', [0, 75000, 35000, 125000, 74000, 42000, 73000, 58000][i], i);
-  }
-  add('Salary', 'credit', 225000, 0, 'Monthly payroll');
-  add('Groceries', 'debit', 13680, 0, 'Fresh market');
-  add('Transport', 'debit', 6200, 0, 'Transit pass');
-  add('Dining', 'debit', 8450, 0, 'Lunch with family');
-  add('Utilities', 'debit', 12300, 0, 'Electricity');
-  add('Shopping', 'debit', 7499, 0, 'Running shoes');
-  for (const entry of entries) await Transaction.create(account.id, entry);
+  await seedLedger(account.email);
   return account.id;
 }
 
@@ -115,10 +96,10 @@ try {
       await page.getByLabel('Email address').fill('sam@example.test');
       await page.getByLabel('Password', { exact: true }).fill('FolioDemo2026!');
       await page.getByRole('button', { name: 'Sign in' }).click();
-      await page.getByText('$368.71 remaining').waitFor();
+      await page.getByText('ETB 3,687.10 remaining').waitFor();
       await page.getByRole('button', { name: 'Sign out' }).click();
       await page.getByText('Explore sample account').click();
-      await page.getByText('$368.71 remaining').waitFor();
+      await page.getByText('ETB 3,687.10 remaining').waitFor();
       console.log('PASS: preview loaded the sample budget and ledger.');
     } finally {
       await browser.close();

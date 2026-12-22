@@ -1,5 +1,12 @@
-const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-export const money = (amount) => usd.format(amount);
+export const currency = 'ETB';
+const birr = new Intl.NumberFormat('en-ET', {
+  style: 'currency',
+  currency,
+  currencyDisplay: 'code',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+});
+export const money = (amount) => birr.format(amount).replace(/\u00a0/g, ' ');
 export const shortDate = (value) =>
   new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 export const localInput = (date = new Date()) => {

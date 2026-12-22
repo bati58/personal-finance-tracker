@@ -1,5 +1,5 @@
 const { query, newId, streamRows } = require('../db');
-const { centsToDollars } = require('../utils/money');
+const { minorUnitsToBirr } = require('../utils/money');
 
 function entry(row) {
   if (!row) return null;
@@ -7,7 +7,7 @@ function entry(row) {
     id: row.id,
     userId: row.user_id,
     type: row.type,
-    amount: centsToDollars(Number(row.amount_cents)),
+    amount: minorUnitsToBirr(Number(row.amount_cents)),
     category: row.category,
     note: row.note,
     date: new Date(row.occurred_at),

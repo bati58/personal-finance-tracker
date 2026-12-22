@@ -96,57 +96,37 @@ try {
   await page.getByText('Add your first transaction', { exact: false }).waitFor();
   assert.equal(await page.evaluate(() => localStorage.getItem('auth_token')), null);
   await button('Add transaction').click();
-  await field('Amount (USD)').fill('6.009');
+  await field('Amount (ETB)').fill('6.009');
   await field('Category').fill('Coffee');
   await button('Save transaction').click();
   await page.getByText(/positive amount/).waitFor();
-  await field('Amount (USD)').fill('6.25');
+  await field('Amount (ETB)').fill('6.25');
   await field('Note (optional)').fill('Morning stop');
   await shot('editor-phone', 360, 740);
   await button('Save transaction').click();
   await button('Edit Coffee').waitFor();
-  await page.locator('.summary').getByText('-$6.25', { exact: true }).waitFor();
+  await page.locator('.summary').getByText('-ETB 6.25', { exact: true }).waitFor();
   await button('Edit Coffee').click();
-  await field('Amount (USD)').fill('7.75');
+  await field('Amount (ETB)').fill('7.75');
   await button('Save changes').click();
   await page.getByText('Transaction updated.').waitFor();
-  await page.locator('.summary').getByText('-$7.75', { exact: true }).waitFor();
+  await page.locator('.summary').getByText('-ETB 7.75', { exact: true }).waitFor();
   await button('Delete Coffee').click();
   await button('Cancel').click();
   await button('Delete Coffee').click();
   await button('Delete').click();
   await page.getByText('Add your first transaction', { exact: false }).waitFor();
   await button('Set budget').click();
-  await field('Amount (USD)').fill('850');
+  await field('Amount (ETB)').fill('8500');
   await button('Save budget').click();
-  await page.getByText('$850.00 remaining').waitFor();
+  await page.getByText('ETB 8,500.00 remaining').waitFor();
 
-  const samples = [
-    ['Salary', 'credit', 2250, 'Monthly payroll'],
-    ['Groceries', 'debit', 136.8, 'Fresh market'],
-    ['Transport', 'debit', 62, 'Transit pass'],
-    ['Dining', 'debit', 84.5, 'Lunch with family'],
-    ['Utilities', 'debit', 123, 'Electricity'],
-    ['Shopping', 'debit', 74.99, 'Running shoes']
-  ];
-  const now = new Date();
-  const date = (days) => new Date(now.getTime() - days * 86400000).toISOString();
-  async function insert(category, type, amount, when, note = '') {
-    const response = await page.request.post(`${api}/transactions`, {
-      headers: { 'X-Session': 'cookie' },
-      data: { category, type, amount, date: when, note }
-    });
-    assert.equal(response.status(), 201);
-  }
-  for (let i = 1; i < 8; i++) {
-    await insert('Freelance', 'credit', [0, 1650, 860, 1900, 1250, 1450, 1100, 1550][i], date(i * 7));
-    await insert('Housing', 'debit', [0, 750, 350, 1250, 740, 420, 730, 580][i], date(i * 7));
-  }
-  for (const [category, type, amount, note] of samples)
-    await insert(category, type, amount, date(0), note);
+  const { seedLedger } = apiRequire('./scripts/seed');
+  assert.equal((await seedLedger(email)).inserted, 20);
+  assert.equal((await seedLedger(email)).inserted, 0);
 
   await page.reload();
-  await page.getByText('$368.71 remaining').waitFor();
+  await page.getByText('ETB 3,687.10 remaining').waitFor();
   await page.locator('.recharts-surface').first().waitFor();
   await shot('overview', 1440, 940);
   await shot('overview-tablet', 820, 1024);
@@ -154,7 +134,7 @@ try {
   await shot('overview-small', 320, 680);
   await field('Chart view').selectOption('net');
   await button('Previous week').click();
-  await page.locator('.summary').getByText('$900.00').waitFor();
+  await page.locator('.summary').getByText('ETB 9,000.00').waitFor();
   assert.equal(await field('Chart view').inputValue(), 'net');
   await button('This week').click();
   await page.locator('.category-link').filter({ hasText: 'Groceries' }).click();
@@ -169,22 +149,23 @@ try {
   await button('Apply').click();
   await page.getByText('1 result', { exact: true }).waitFor();
   await button('Edit Groceries').click();
-  await field('Amount (USD)').fill('136.20');
+  await field('Amount (ETB)').fill('1367.40');
   await button('Save changes').click();
-  await page.getByText('−$136.20').waitFor();
+  await page.getByText('−ETB 1,367.40').waitFor();
   const download = page.waitForEvent('download');
   await button('Export CSV').click();
   const file = await download;
   const { readFile } = await import('node:fs/promises');
   const csv = await readFile(await file.path(), 'utf8');
-  assert.match(csv, /Fresh market.*136.20/);
+  assert.match(csv, /Amount \(ETB\)/);
+  assert.match(csv, /Fresh market.*1367\.40/);
   assert.doesNotMatch(csv, /Salary/);
 
   await button('Sign out').click();
   await field('Email address').fill(email);
   await field('Password').fill(password);
   await button('Sign in').click();
-  await page.getByText('$369.31 remaining').waitFor();
+  await page.getByText('ETB 3,687.70 remaining').waitFor();
   await button('Edit').click();
   await button('Remove').click();
   await button('Set budget').waitFor();

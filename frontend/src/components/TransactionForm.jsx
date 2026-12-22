@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Dialog from '@mui/material/Dialog';
 import { X } from 'lucide-react';
 import { Field } from './Shared';
-import { localInput, money, validAmount } from '../finance';
+import { currency, localInput, money, validAmount } from '../finance';
 import { errorMessage, request } from '../api';
 
 const titles = {
@@ -120,7 +120,7 @@ export default function TransactionForm({ mode, item, budget, onSaved, onClose }
             )}
             <Field
               id="amount"
-              label="Amount (USD)"
+              label={`Amount (${currency})`}
               inputMode="decimal"
               name="amount"
               placeholder="0.00"

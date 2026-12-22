@@ -1,0 +1,52 @@
+-- Run with npm --prefix backend run db:seed -- --email=your-account@example.com
+-- In pgAdmin, run BEGIN and SET LOCAL before this statement, then COMMIT afterwards.
+-- Example: BEGIN; SET LOCAL folio.seed_email = 'your-account@example.com';
+-- Amounts in the list below are Ethiopian birr, with 100 santim per birr.
+WITH target AS (
+  SELECT id FROM folio.users
+  WHERE email = lower(btrim(current_setting('folio.seed_email')))
+  FOR UPDATE
+),
+samples (key, weeks_ago, type, category, birr, note) AS (
+  VALUES
+    ('salary',    0, 'credit', 'Salary',    22500.00, 'Monthly payroll'),
+    ('groceries', 0, 'debit',  'Groceries',  1368.00, 'Fresh market'),
+    ('transport', 0, 'debit',  'Transport',   620.00, 'Transit pass'),
+    ('dining',    0, 'debit',  'Dining',      845.00, 'Lunch with family'),
+    ('utilities', 0, 'debit',  'Utilities',  1230.00, 'Electricity'),
+    ('shopping',  0, 'debit',  'Shopping',    749.90, 'Running shoes'),
+    ('income1',   1, 'credit', 'Freelance', 16500.00, 'Design project'),
+    ('rent1',     1, 'debit',  'Housing',    7500.00, 'Rent'),
+    ('income2',   2, 'credit', 'Freelance',  8600.00, 'Illustration'),
+    ('food2',     2, 'debit',  'Groceries',  3500.00, 'Household supplies'),
+    ('income3',   3, 'credit', 'Salary',    19000.00, 'Monthly payroll'),
+    ('study3',    3, 'debit',  'Education', 12500.00, 'Tuition'),
+    ('income4',   4, 'credit', 'Freelance', 12500.00, 'Consulting'),
+    ('health4',   4, 'debit',  'Health',     7400.00, 'Dental care'),
+    ('income5',   5, 'credit', 'Freelance', 14500.00, 'Website project'),
+    ('travel5',   5, 'debit',  'Travel',     4200.00, 'Weekend trip'),
+    ('income6',   6, 'credit', 'Freelance', 11000.00, 'Photography'),
+    ('rent6',     6, 'debit',  'Housing',    7300.00, 'Rent'),
+    ('income7',   7, 'credit', 'Salary',    15500.00, 'Monthly payroll'),
+    ('shop7',     7, 'debit',  'Shopping',   5800.00, 'Home supplies')
+),
+inserted AS (
+  INSERT INTO folio.transactions (id, user_id, type, category, amount_cents, note, occurred_at)
+  SELECT left(encode(sha256(convert_to('folio-sample-v1:' || target.id || ':' || samples.key, 'UTF8')), 'hex'), 24),
+         target.id, type, category, (birr * 100)::bigint, note,
+         current_timestamp - weeks_ago * interval '7 days'
+  FROM target CROSS JOIN samples
+  ON CONFLICT (id) DO NOTHING
+  RETURNING user_id
+),
+budget AS (
+  UPDATE folio.users SET weekly_budget_cents = 850000, updated_at = now()
+  WHERE id IN (SELECT user_id FROM inserted)
+    AND weekly_budget_cents IS NULL
+    AND NOT EXISTS (SELECT 1 FROM folio.transactions t WHERE t.user_id = folio.users.id)
+  RETURNING id
+)
+SELECT EXISTS (SELECT 1 FROM target) AS found,
+       (SELECT count(*)::integer FROM inserted) AS inserted,
+       EXISTS (SELECT 1 FROM budget) AS budget_added;
+-- In pgAdmin finish the transaction with COMMIT;

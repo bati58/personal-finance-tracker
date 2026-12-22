@@ -766,6 +766,22 @@ small,
   }
 }
 @media (max-width: 370px) {
+  .legend {
+    gap: 7px;
+    font-size: 0.74rem;
+  }
+  .metric:not(.net) strong {
+    font-size: 1.02rem;
+  }
+  .metric:not(.net) {
+    padding-inline: 10px;
+  }
+  .ledger :is(td, th):first-child {
+    width: 34%;
+  }
+  .ledger td.value {
+    font-size: 0.75rem;
+  }
   .title-row {
     flex-wrap: wrap;
   }

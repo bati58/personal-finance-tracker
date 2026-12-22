@@ -5,6 +5,7 @@ const { setupTestDb, teardownTestDb } = require('./setupTestDb');
 const { registerUser } = require('./helpers');
 const Transaction = require('../src/models/Transaction');
 const { query } = require('../src/db');
+const { seedLedger } = require('../scripts/seed');
 const { validateConfig } = require('../src/config');
 
 let app;
@@ -35,6 +36,27 @@ test('startup rejects missing signing secrets', () => {
   } finally {
     process.env.JWT_SECRET = secret;
   }
+});
+
+test('ETB sample data requires a target and preserves existing entries, edits and budgets', async () => {
+  await expect(seedLedger('')).rejects.toThrow('Select an existing account');
+  await expect(seedLedger('missing@example.test')).rejects.toThrow('Account not found');
+  const email = 'test@example.com';
+  expect(await seedLedger(email)).toMatchObject({ inserted: 20, budget_added: true });
+  const result = await request(app).get('/transactions').set(owner).expect(200);
+  expect(result.body).toHaveLength(20);
+  const groceries = result.body.find((row) => row.note === 'Fresh market');
+  expect(groceries.amount).toBe(1368);
+  expect((await request(app).get('/auth/me').set(owner)).body.user.weeklyBudget).toBe(8500);
+  await request(app).put('/auth/budget').set(owner).send({ amount: 1200 }).expect(200);
+  await request(app).put(`/transactions/${groceries.id}`).set(owner).send({ amount: 18.42 }).expect(200);
+  await request(app).post('/transactions').set(owner).send(sample).expect(201);
+  expect(await seedLedger(email)).toMatchObject({ inserted: 0, budget_added: false });
+  expect((await request(app).get('/auth/me').set(owner)).body.user.weeklyBudget).toBe(1200);
+  expect((await request(app).get(`/transactions/${groceries.id}`).set(owner)).body.amount).toBe(18.42);
+  await request(app).get('/transactions').set(owner).expect('X-Total-Count', '21');
+  await request(app).get('/transactions').set(other).expect('X-Total-Count', '0');
+  await request(app).put('/auth/budget').set(owner).send({ amount: null }).expect(200);
 });
 
 test('invalid amounts, ids, filters and dates fail without writes', async () => {
@@ -109,6 +131,7 @@ test('paging, search, sorting and CSV reach beyond the first page, scoped to one
     .set(owner)
     .expect(200);
   expect(file.text.trim().split('\r\n')).toHaveLength(4);
+  expect(file.text).toContain('Amount (ETB)');
   expect(file.text).toContain(`"'=Cafe, ""A""[2]"`);
   expect((await request(app).get('/transactions/export.csv').set(other)).text).not.toContain('Dining');
   expect((await request(app).get('/transactions/export.csv?type=credit').set(owner)).text).not.toContain(

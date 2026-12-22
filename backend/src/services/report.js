@@ -1,6 +1,6 @@
 const { DateTime } = require('luxon');
 const { query } = require('../db');
-const { centsToDollars } = require('../utils/money');
+const { minorUnitsToBirr } = require('../utils/money');
 
 async function weeklyReport(userId, { date, timezone, detail }) {
   const selected = date ? DateTime.fromISO(date, { zone: timezone }) : DateTime.now().setZone(timezone);
@@ -27,9 +27,9 @@ async function weeklyReport(userId, { date, timezone, detail }) {
     const debit = Number(data?.debit || 0);
     return {
       week_start: first.plus({ weeks: i }).toISODate(),
-      total_credit: centsToDollars(credit),
-      total_debit: centsToDollars(debit),
-      net_flow: centsToDollars(credit - debit)
+      total_credit: minorUnitsToBirr(credit),
+      total_debit: minorUnitsToBirr(debit),
+      net_flow: minorUnitsToBirr(credit - debit)
     };
   });
   if (!detail) return weeks;
@@ -42,11 +42,11 @@ async function weeklyReport(userId, { date, timezone, detail }) {
   );
   const categories = rows.map((row) => ({
     category: row.category,
-    amount: centsToDollars(Number(row.total))
+    amount: minorUnitsToBirr(Number(row.total))
   }));
   const remaining =
     Number(totals.get(8)?.debit || 0) - rows.reduce((sum, row) => sum + Number(row.total), 0);
-  if (remaining > 0) categories.push({ category: null, amount: centsToDollars(remaining) });
+  if (remaining > 0) categories.push({ category: null, amount: minorUnitsToBirr(remaining) });
   return { weeks, categories };
 }
 

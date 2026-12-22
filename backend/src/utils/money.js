@@ -1,7 +1,7 @@
-// Keep every accepted dollar value within the cent precision of a JS number.
+// The legacy *_cents columns store 100 minor units per Ethiopian birr.
 const MAX_CENTS = 99_999_999_999_999;
 
-function dollarsToCents(amount) {
+function birrToMinorUnits(amount) {
   if (typeof amount !== 'string' && typeof amount !== 'number') return NaN;
   const value = String(amount).trim();
   if (!/^\d{1,12}(?:\.\d{1,2})?$/.test(value)) return NaN;
@@ -9,9 +9,9 @@ function dollarsToCents(amount) {
   return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
 }
 
-function centsToDollars(cents) {
+function minorUnitsToBirr(cents) {
   if (!Number.isSafeInteger(cents)) throw new RangeError('Invalid cent total');
   return cents / 100;
 }
 
-module.exports = { MAX_CENTS, dollarsToCents, centsToDollars };
+module.exports = { MAX_CENTS, birrToMinorUnits, minorUnitsToBirr };

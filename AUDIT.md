@@ -1,5 +1,11 @@
 # Finance tracker engineering review
 
+## ETB and sample data
+
+The current application uses Ethiopian birr (ETB) for ledger entries, budgets, analysis and CSV exports. The existing integer columns retain hundredth-unit precision. No exchange rate was applied. See the [schema and sample import guide](README.md#postgresql-schema-and-sample-data) for the account-specific SQL seed.
+
+The ETB update passed 17 backend tests, 7 frontend tests, and the Chrome workflow. A rollback-only PostgreSQL 18 check inserted 20 records on the first seed and zero on the second. The test account and its rows were rolled back.
+
 ## PostgreSQL follow-up
 
 The current storage layer uses PostgreSQL and `pg`. The MongoDB details in the original review below describe the earlier release at `9fb0093`. See [the current setup and import instructions](README.md#run-with-persistent-records).
@@ -92,4 +98,4 @@ Tests used local Node 24.21, npm 11.19 and isolated MongoDB 7.0.24 instances. Th
 - Rate limits are process-local. Introduce shared rate-limit storage for multiple API instances. Measure deep offset paging, substring search and large export memory use with realistic data volumes.
 - The browser checks cover Chrome at 320–1440 CSS pixels. Test Safari, Firefox, physical devices, keyboard navigation and screen readers separately. Automated accessibility and dependency scans have limited scope.
 - The codebase remains JavaScript with no standalone static type-checking suite. Consider incremental type checking, a password recovery flow with verified email, and migration to a memory-hard password hash before wider use.
-- The product assumes USD, a recurring weekly spending target and individual account ownership. Multiple currencies would require explicit exchange-rate and historical valuation rules.
+- The product assumes one currency, a recurring weekly spending target and individual account ownership. Multiple currencies would require explicit exchange-rate and historical valuation rules.

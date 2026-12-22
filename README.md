@@ -1,6 +1,6 @@
 # Folio · Personal Finance Tracker
 
-Folio is a private USD ledger for recording income and expenses, checking a weekly spending target, and exploring cash flow over time. The application uses React, Vite, Material UI dialogs, Recharts, Express and PostgreSQL.
+Folio is a private Ethiopian birr (ETB) ledger for recording income and expenses, checking a weekly spending target, and exploring cash flow over time. The application uses React, Vite, Material UI dialogs, Recharts, Express and PostgreSQL.
 
 ![Weekly overview with sample data](screenshot.png)
 
@@ -49,6 +49,27 @@ Open [the preview](http://127.0.0.1:4174) and choose **Explore sample account**.
 
 5. Visit [the app](http://localhost:5173) and sign in or create an account. Application accounts are separate from PostgreSQL roles. The development API defaults to [localhost on port 8000](http://localhost:8000/health). Use the same hostname for both services. Change `frontend/.env` only when you need to override `VITE_API_URL`.
 
+## PostgreSQL schema and sample data
+
+The [initial migration](backend/migrations/001_ledger.sql) defines the tables, foreign keys, constraints and indexes. The [migration runner](backend/src/db.js) creates the `folio` schema and keeps track of applied SQL files in `folio.migrations`. In pgAdmin, expand **Databases → finance-tracker → Schemas → folio → Tables**. Run `npm --prefix backend run db:setup` from the project root for a new database. The command skips completed migrations.
+
+The [seed file](backend/seeds/sample.sql) contains 20 fictional ETB transactions spanning eight weeks. The [seed command](backend/scripts/seed.js) targets one **existing** account. To keep sample data separate, first register a second account in the app and substitute its email in this command.
+
+```sh
+npm --prefix backend run db:seed -- --email=your-account@example.com
+```
+
+Refresh the dashboard after importing. An empty account with no weekly target gets an ETB 8,500.00 budget. Existing budgets, transactions and edits are preserved. Repeating the command skips existing seed entries and restores any missing ones. The temporary preview uses the same SQL file automatically.
+
+To import through pgAdmin instead, open the Query Tool for `finance-tracker`. Start with the following two lines, paste the entire sample SQL file below them, append `COMMIT;` and execute the combined script. Replace the example email first.
+
+```sql
+BEGIN;
+SET LOCAL folio.seed_email = 'your-account@example.com';
+```
+
+The result shows whether the account was found, how many entries were inserted and whether a budget was added.
+
 ### Optional import from the previous MongoDB version
 
 If you have a legacy database, take a backup and pause writes to it. Configure a read-only `MONGODB_URI` with the source database name in the private backend environment alongside the PostgreSQL destination. Run `npm --prefix backend run db:import` once with development dependencies installed. It copies users, bcrypt hashes, weekly budgets, transactions, notes, IDs and timestamps. Duplicate keys, invalid rows or missing owners roll back the entire import. The source stays unchanged. Sessions are excluded. Verify totals in the new ledger, then remove the source connection string. Skip this step for new accounts.
@@ -58,7 +79,7 @@ If you have a legacy database, take a backup and pause writes to it. Configure a
 - **Overview** shows Monday through Sunday in the browser's time zone. Navigate weeks or switch the eight-week chart between income versus expenses and net flow. The recent list always shows the five newest entries across all dates.
 - **Weekly budget** sets one recurring spending target per account. Editing the target changes the comparison for all weeks. Select a category to inspect the underlying expenses.
 - **Transactions** supports add, edit and confirmed deletion. Search categories and notes, sort by amount or date, or expand **Filters** to narrow by exact category and dates. Press **Apply** to update the list. **Export CSV** includes every row matching the applied filters, across all pages.
-- Money is recorded in USD integer cents. Net flow measures the selected week's income minus expenses.
+- Amounts, budgets and CSV exports use Ethiopian birr (ETB). The existing `amount_cents` and `weekly_budget_cents` columns store integer hundredths of a birr. Net flow measures the selected week's income minus expenses. No exchange-rate conversion is applied. Only import historical data already denominated in birr.
 
 ## API
 
@@ -71,7 +92,7 @@ Routes below are relative to Express. The development SPA sends `X-Session: cook
 | `POST /auth/login` | Accepts email and password |
 | `GET /auth/me` | Retrieves the current account, including its weekly budget |
 | `POST /auth/logout` | Ends the current cookie session |
-| `PUT /auth/budget` | Accepts a positive dollar amount in `amount` or `null` to remove the target |
+| `PUT /auth/budget` | Accepts a positive ETB amount in `amount` or `null` to remove the target |
 | `POST /transactions` | Creates a personal transaction |
 | `GET /transactions` | Returns an array and an `X-Total-Count` response header |
 | `GET /transactions/export.csv` | Streams filtered entries in sort order, with UTC timestamps and separate type and amount columns |

@@ -9,7 +9,7 @@ function csvText(value = '') {
 }
 
 async function* csvRows(rows) {
-  yield 'Date (UTC),Type,Category,Note,Amount (USD)\r\n';
+  yield 'Date (UTC),Type,Category,Note,Amount (ETB)\r\n';
   for await (const item of rows) {
     yield `${[
       item.date.toISOString(),

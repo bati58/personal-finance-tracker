@@ -1,5 +1,5 @@
 const { query, newId } = require('../db');
-const { centsToDollars } = require('../utils/money');
+const { minorUnitsToBirr } = require('../utils/money');
 
 const fields = 'id, name, email, weekly_budget_cents, created_at, updated_at';
 function publicUser(row) {
@@ -9,7 +9,7 @@ function publicUser(row) {
     name: row.name,
     email: row.email,
     weeklyBudget:
-      row.weekly_budget_cents == null ? null : centsToDollars(Number(row.weekly_budget_cents)),
+      row.weekly_budget_cents == null ? null : minorUnitsToBirr(Number(row.weekly_budget_cents)),
     createdAt: row.created_at,
     updatedAt: row.updated_at
   };

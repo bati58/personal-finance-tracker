@@ -17,14 +17,12 @@ import {
   XAxis,
   YAxis
 } from 'recharts';
-import { money, moveDate, shortDate, weekStart } from '../finance';
+import { currency, money, moveDate, shortDate, weekStart } from '../finance';
 import useResource from '../hooks/useResource';
 import { Feedback } from './Shared';
 
-const compact = new Intl.NumberFormat('en-US', {
+const compact = new Intl.NumberFormat('en-ET', {
   notation: 'compact',
-  style: 'currency',
-  currency: 'USD',
   maximumFractionDigits: 1
 });
 const label = (iso) => shortDate(`${iso}T12:00`);
@@ -53,7 +51,7 @@ function Trend({ weeks, net, setNet }) {
         </select>
       </div>
       <div className="legend">
-        <span>Last 8 weeks</span>
+        <span>Last 8 weeks · {currency}</span>
         {series.map(([key, name, color]) => (
           <span key={key}>
             <i style={{ backgroundColor: color }} />
@@ -115,7 +113,7 @@ function Trend({ weeks, net, setNet }) {
           </ResponsiveContainer>
           <div className="sr-only">
             <table>
-              <caption>Eight weekly totals in dollars</caption>
+              <caption>Eight weekly totals in Ethiopian birr (ETB)</caption>
               <thead>
                 <tr>
                   <th>Week of</th>
