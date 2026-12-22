@@ -1,14 +1,63 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
-import { LayoutGrid, ArrowRightLeft, LogOut, Plus, CheckCircle2, X } from 'lucide-react';
+import {
+  LayoutGrid,
+  ArrowRightLeft,
+  LogOut,
+  Plus,
+  CheckCircle2,
+  X,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight
+} from 'lucide-react';
 import { request, errorMessage } from '../api';
 import { personalApp } from '../config';
 import { Brand, Feedback } from './Shared';
 import TransactionList from './TransactionList';
-import { weekStart } from '../finance';
+import { moveDate, shortDate, weekStart } from '../finance';
 
 const WeeklyReport = lazy(() => import('./WeeklyReport'));
 const Editor = lazy(() => import('./TransactionForm'));
 const historyOpen = () => window.location.hash === '#transactions';
+
+function WeekPicker({ week, setWeek }) {
+  const end = moveDate(week, 6);
+  const today = weekStart();
+  const year = end.slice(0, 4);
+  return (
+    <div className="week-nav">
+      {week !== today && (
+        <button type="button" className="text-button" onClick={() => setWeek(today)}>
+          This week
+        </button>
+      )}
+      <div className="date-control">
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Previous week"
+          onClick={() => setWeek(moveDate(week, -7))}
+        >
+          <ChevronLeft size={17} />
+        </button>
+        <span aria-live="polite">
+          <CalendarDays size={16} />
+          {shortDate(`${week}T12:00`)}
+          {week.slice(0, 4) === year ? '' : `, ${week.slice(0, 4)}`} – {shortDate(`${end}T12:00`)},{' '}
+          {year}
+        </span>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Next week"
+          onClick={() => setWeek(moveDate(week, 7))}
+        >
+          <ChevronRight size={17} />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function Dashboard({ user, setUser, onSignOut }) {
   const [history, setHistory] = useState(historyOpen);
@@ -75,7 +124,15 @@ export default function Dashboard({ user, setUser, onSignOut }) {
             </a>
           </nav>
           <div className="account">
-            <span className="avatar">{user.name[0].toUpperCase()}</span>
+            <span className="avatar" aria-hidden="true">
+              {user.name
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((part) => part[0])
+                .join('')
+                .toUpperCase()}
+            </span>
             <span className="account-name">{user.name}</span>
             <button
               type="button"
@@ -106,6 +163,7 @@ export default function Dashboard({ user, setUser, onSignOut }) {
         )}
         <div className="title-row">
           <h1>{history ? 'Transactions' : 'Overview'}</h1>
+          {!history && <WeekPicker week={week} setWeek={setWeek} />}
           <button type="button" className="primary" onClick={() => setEditor({ mode: 'create' })}>
             <Plus size={18} />
             Add transaction
@@ -117,7 +175,6 @@ export default function Dashboard({ user, setUser, onSignOut }) {
               revision={revision}
               budget={user.weeklyBudget}
               week={week}
-              setWeek={setWeek}
               editBudget={() => setEditor({ mode: 'budget' })}
               showHistory={showHistory}
             />

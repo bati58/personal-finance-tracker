@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowDownLeft,
   ArrowRight,
-  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -16,6 +14,7 @@ import { errorMessage, request } from '../api';
 import useResource from '../hooks/useResource';
 import { historyQuery, money } from '../finance';
 import { Feedback, Field } from './Shared';
+import CategoryIcon from './CategoryIcon';
 
 const pageSize = 15;
 const defaults = { q: '', type: '', category: '', start: '', end: '', sort: 'newest' };
@@ -118,7 +117,6 @@ function Filters({ filters, apply }) {
 
 function TransactionRow({ item, onAction }) {
   const income = item.type === 'credit';
-  const Icon = income ? ArrowDownLeft : ArrowUpRight;
   const date = new Date(item.date).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -128,9 +126,7 @@ function TransactionRow({ item, onAction }) {
     <tr>
       <td>
         <div className="category-cell">
-          <span className={income ? 'badge income' : 'badge expense'}>
-            <Icon size={18} />
-          </span>
+          <CategoryIcon category={item.category} income={income} />
           <div>
             <strong>{item.category}</strong>
             {item.note && <small>{item.note}</small>}
@@ -139,7 +135,9 @@ function TransactionRow({ item, onAction }) {
         </div>
       </td>
       <td className="date-cell">{date}</td>
-      <td className="type-cell">{income ? 'Income' : 'Expense'}</td>
+      <td className="type-cell">
+        <span className={income ? 'type income' : 'type expense'}>{income ? 'Income' : 'Expense'}</span>
+      </td>
       <td className={income ? 'value positive' : 'value'}>
         {income ? '+' : '−'}
         {money(item.amount)}

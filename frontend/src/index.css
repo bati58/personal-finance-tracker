@@ -1,14 +1,14 @@
 :root {
   font-family: "DM Sans Variable", "Segoe UI", sans-serif;
   color: #172f2a;
-  background: #f5f8f6;
+  background: #f4f7f5;
   --dark: #08483f;
   --green: #096752;
   --muted: #5e706b;
   --line: #dfe7e3;
   --mint: #c7f3af;
   --red: #aa332c;
-  --radius: 16px;
+  --radius: 20px;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }

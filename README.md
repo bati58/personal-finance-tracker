@@ -54,7 +54,7 @@ SELECT name, email, created_at FROM public.users ORDER BY created_at DESC;
 
 The `public.transactions` table stores ledger entries. The `user_id` column links each entry to `public.users.id`. The `public.sessions` table stores browser sessions.
 
-The [seed file](backend/seeds/sample.sql) contains 20 fictional ETB transactions spanning eight weeks. The [seed command](backend/scripts/seed.js) targets one **existing** account. To keep sample data separate, first register a second account in the app and substitute its email in this command.
+The [seed file](backend/seeds/sample.sql) contains 120 fictional ETB transactions spanning twelve weeks. The [seed command](backend/scripts/seed.js) targets one **existing** account. To keep sample data separate, first register a second account in the app and substitute its email in this command.
 
 ```sh
 npm --prefix backend run db:seed -- --email=your-account@example.com
@@ -77,7 +77,7 @@ If you have a legacy database, take a backup and pause writes to it. Configure a
 
 ## Using the ledger
 
-- **Overview** shows Monday through Sunday in the browser's time zone. Navigate weeks or switch the eight-week chart between income versus expenses and net flow. The recent list always shows the five newest entries across all dates.
+- **Overview** shows Monday through Sunday in the browser's time zone. The totals compare the selected week with the preceding week. The small trend lines use the same eight weeks as the cash flow chart. Switch the chart between income and expenses or net flow. The recent list always shows the five newest entries across all dates.
 - **Weekly budget** sets one recurring spending target per account. Editing the target changes the comparison for all weeks. Select a category to inspect the underlying expenses.
 - **Transactions** supports add, edit and confirmed deletion. Search categories and notes, sort by amount or date, or expand **Filters** to narrow by exact category and dates. Press **Apply** to update the list. **Export CSV** includes every row matching the applied filters, across all pages.
 - Amounts, budgets and CSV exports use Ethiopian birr (ETB). The existing `amount_cents` and `weekly_budget_cents` columns store integer hundredths of a birr. Net flow measures the selected week's income minus expenses. No exchange-rate conversion is applied. Only import historical data already denominated in birr.

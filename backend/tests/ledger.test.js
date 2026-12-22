@@ -42,9 +42,10 @@ test('ETB sample data requires a target and preserves existing entries, edits an
   await expect(seedLedger('')).rejects.toThrow('Select an existing account');
   await expect(seedLedger('missing@example.test')).rejects.toThrow('Account not found');
   const email = 'test@example.com';
-  expect(await seedLedger(email)).toMatchObject({ inserted: 20, budget_added: true });
+  expect(await seedLedger(email)).toMatchObject({ inserted: 120, budget_added: true });
   const result = await request(app).get('/transactions').set(owner).expect(200);
-  expect(result.body).toHaveLength(20);
+  expect(result.body).toHaveLength(120);
+  expect(new Set(result.body.map((entry) => entry.date.slice(0, 10))).size).toBeGreaterThan(60);
   const groceries = result.body.find((row) => row.note === 'Fresh market');
   expect(groceries.amount).toBe(1368);
   expect((await request(app).get('/auth/me').set(owner)).body.user.weeklyBudget).toBe(8500);
@@ -54,7 +55,7 @@ test('ETB sample data requires a target and preserves existing entries, edits an
   expect(await seedLedger(email)).toMatchObject({ inserted: 0, budget_added: false });
   expect((await request(app).get('/auth/me').set(owner)).body.user.weeklyBudget).toBe(1200);
   expect((await request(app).get(`/transactions/${groceries.id}`).set(owner)).body.amount).toBe(18.42);
-  await request(app).get('/transactions').set(owner).expect('X-Total-Count', '21');
+  await request(app).get('/transactions').set(owner).expect('X-Total-Count', '121');
   await request(app).get('/transactions').set(other).expect('X-Total-Count', '0');
   await request(app).put('/auth/budget').set(owner).send({ amount: null }).expect(200);
 });

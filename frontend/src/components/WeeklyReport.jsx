@@ -1,12 +1,5 @@
 import { useState } from 'react';
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Wallet
-} from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, TrendingDown, TrendingUp, Pencil, Wallet } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -17,7 +10,8 @@ import {
   XAxis,
   YAxis
 } from 'recharts';
-import { currency, money, moveDate, shortDate, weekStart } from '../finance';
+import { currency, money, moveDate, shortDate } from '../finance';
+import CategoryIcon from './CategoryIcon';
 import useResource from '../hooks/useResource';
 import { Feedback } from './Shared';
 
@@ -29,10 +23,10 @@ const label = (iso) => shortDate(`${iso}T12:00`);
 
 function Trend({ weeks, net, setNet }) {
   const series = net
-    ? [['net_flow', 'Net flow', '#167e68']]
+    ? [['net_flow', 'Net flow', '#13796a']]
     : [
-        ['total_credit', 'Income', '#19846d'],
-        ['total_debit', 'Expenses', '#efaa75']
+        ['total_credit', 'Income', '#11846b'],
+        ['total_debit', 'Expenses', '#f6a26f']
       ];
   const empty = !weeks.some((week) => week.total_credit || week.total_debit);
 
@@ -71,7 +65,7 @@ function Trend({ weeks, net, setNet }) {
             minWidth={0}
             initialDimension={{ width: 300, height: 225 }}
           >
-            <BarChart data={weeks} margin={{ top: 10, right: 5, left: -2, bottom: 0 }} barGap={3}>
+            <BarChart data={weeks} margin={{ top: 10, right: 5, left: -2, bottom: 0 }} barGap={4}>
               <CartesianGrid vertical={false} stroke="#dde7e3" strokeDasharray="4 4" />
               <XAxis
                 dataKey="week_start"
@@ -104,8 +98,8 @@ function Trend({ weeks, net, setNet }) {
                   dataKey={key}
                   name={name}
                   fill={color}
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={23}
+                  radius={[6, 6, 1, 1]}
+                  maxBarSize={24}
                   isAnimationActive={false}
                 />
               ))}
@@ -142,29 +136,34 @@ function Trend({ weeks, net, setNet }) {
 
 function Spending({ spent, categories, budget, editBudget, explore }) {
   const difference = (Math.round(budget * 100) - Math.round(spent * 100)) / 100;
+  const percent = budget ? (spent / budget) * 100 : 0;
   return (
     <section className="panel spending">
       <div className="row">
         <h2>Weekly budget</h2>
         <button type="button" className="text-button" onClick={editBudget}>
+          {budget && <Pencil size={14} />}
           {budget ? 'Edit' : 'Set budget'}
         </button>
       </div>
       {budget ? (
-        <>
+        <div className="budget-info">
+          <div
+            className={`ring${difference < 0 ? ' over' : ''}`}
+            style={{ '--progress': `${Math.min(percent, 100)}%` }}
+          >
+            <span className="ring-label">
+              {percent > 999 ? '999%+' : `${Math.round(percent)}%`}
+              <span className="sr-only"> of weekly budget spent</span>
+            </span>
+          </div>
           <div className="budget-label">
             <strong>{money(spent)}</strong> of {money(budget)}
+            <small className={difference < 0 ? 'danger-text' : 'remaining'}>
+              {money(Math.abs(difference))} {difference < 0 ? 'over budget' : 'remaining'}
+            </small>
           </div>
-          <progress
-            className={spent > budget ? 'over' : ''}
-            aria-label="Budget spent"
-            value={spent}
-            max={budget}
-          />
-          <small className={difference < 0 ? 'danger-text' : ''}>
-            {money(Math.abs(difference))} {difference < 0 ? 'over budget' : 'remaining'}
-          </small>
-        </>
+        </div>
       ) : (
         <p className="hint">Set a weekly limit to track how much you have left.</p>
       )}
@@ -179,6 +178,7 @@ function Spending({ spent, categories, budget, editBudget, explore }) {
             disabled={!category}
             onClick={() => explore(category)}
           >
+            <CategoryIcon category={category} />
             <span className="category-label">{category || 'Other categories'}</span>
             <span className="track">
               <i style={{ width: `${(amount / spent) * 100}%` }} />
@@ -191,46 +191,78 @@ function Spending({ spent, categories, budget, editBudget, explore }) {
   );
 }
 
-export default function WeeklyReport({ revision, budget, editBudget, week, setWeek, showHistory }) {
+function Metric({ weeks, field, label, icon: Icon, tone }) {
+  const values = weeks.map((week) => week[field]);
+  const current = values.at(-1);
+  const previous = values.at(-2);
+  const previousCents = Math.round(previous * 100);
+  const change = Math.round(current * 100) - previousCents;
+  const delta = previousCents ? Math.abs((change / previousCents) * 100) : null;
+  const TrendIcon = change > 0 ? TrendingUp : TrendingDown;
+  const low = Math.min(...values);
+  const range = Math.max(...values) - low;
+  const points = values
+    .map((amount, index) => {
+      const y = range ? 35 - ((amount - low) / range) * 30 : 20;
+      return `${index * 15},${y}`;
+    })
+    .join(' ');
+  return (
+    <div className={`metric ${tone}`}>
+      <span className="metric-title">
+        <Icon />
+        {label}
+      </span>
+      <strong>{money(current)}</strong>
+      <div className="metric-footer">
+        <span className="comparison">
+          {change !== 0 && <TrendIcon size={15} aria-hidden="true" />}
+          {change === 0 ? (
+            'Unchanged'
+          ) : (
+            <>
+              {delta == null || delta > 999 || tone === 'net'
+                ? money(Math.abs(change) / 100)
+                : `${delta < 0.1 ? '<0.1' : Number(delta.toFixed(1))}%`}
+              {change > 0 ? ' more' : ' less'}
+            </>
+          )}
+        </span>
+        <span>vs prior week</span>
+      </div>
+      {tone !== 'net' && range > 0 && (
+        <svg className="sparkline" viewBox="-3 0 112 44" aria-hidden="true">
+          <defs>
+            <linearGradient id={tone} x2="0" y2="1">
+              <stop stopColor="currentColor" stopOpacity=".2" />
+              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <polygon points={`0,44 ${points} 105,44`} fill={`url(#${tone})`} />
+          <polyline
+            points={points}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        </svg>
+      )}
+    </div>
+  );
+}
+
+export default function WeeklyReport({ revision, budget, editBudget, week, showHistory }) {
   const [net, setNet] = useState(false);
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const params = new URLSearchParams({ detail: 'true', date: week, timezone });
   const { data, error, retry, loading } = useResource(`/report/weekly?${params}`, revision);
   const current = data?.weeks.at(-1);
   const end = moveDate(week, 6);
-  const today = weekStart();
-  const year = end.slice(0, 4);
 
   return (
     <>
-      <div className="week-nav">
-        <CalendarDays size={17} />
-        <span>
-          {label(week)}
-          {week.slice(0, 4) === year ? '' : `, ${week.slice(0, 4)}`} – {label(end)}, {year}
-        </span>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="Previous week"
-          onClick={() => setWeek(moveDate(week, -7))}
-        >
-          <ChevronLeft size={18} />
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="Next week"
-          onClick={() => setWeek(moveDate(week, 7))}
-        >
-          <ChevronRight size={18} />
-        </button>
-        {week !== today && (
-          <button type="button" className="text-button" onClick={() => setWeek(today)}>
-            This week
-          </button>
-        )}
-      </div>
       {error || loading ? (
         <Feedback error={error} retry={retry}>
           Loading report…
@@ -238,27 +270,21 @@ export default function WeeklyReport({ revision, budget, editBudget, week, setWe
       ) : (
         <>
           <section className="summary" aria-label="Weekly totals">
-            <div className="metric net">
-              <span>
-                <Wallet />
-                Net flow
-              </span>
-              <strong>{money(current.net_flow)}</strong>
-            </div>
-            <div className="metric">
-              <span>
-                <ArrowDownLeft className="income" />
-                Income
-              </span>
-              <strong>{money(current.total_credit)}</strong>
-            </div>
-            <div className="metric">
-              <span>
-                <ArrowUpRight className="expense" />
-                Expenses
-              </span>
-              <strong>{money(current.total_debit)}</strong>
-            </div>
+            <Metric weeks={data.weeks} field="net_flow" tone="net" label="Net flow" icon={Wallet} />
+            <Metric
+              weeks={data.weeks}
+              field="total_credit"
+              tone="earnings"
+              label="Income"
+              icon={ArrowDownLeft}
+            />
+            <Metric
+              weeks={data.weeks}
+              field="total_debit"
+              tone="outgoing"
+              label="Expenses"
+              icon={ArrowUpRight}
+            />
           </section>
           <div className="analytics">
             <Trend weeks={data.weeks} net={net} setNet={setNet} />

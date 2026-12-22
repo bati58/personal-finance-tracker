@@ -4,7 +4,7 @@
 
 The current application uses Ethiopian birr (ETB) for ledger entries, budgets, analysis and CSV exports. The existing integer columns retain hundredth-unit precision. No exchange rate was applied. See the [schema and sample import guide](README.md#postgresql-schema-and-sample-data) for the account-specific SQL seed.
 
-The ETB update passed 17 backend tests, 7 frontend tests, and the Chrome workflow. A rollback-only PostgreSQL 18 check inserted 20 records on the first seed and zero on the second. The test account and its rows were rolled back.
+The expanded seed covers twelve weeks and thirteen categories. On PostgreSQL 18, the first run inserted 120 sample records and the second inserted zero. The checks cover 17 backend tests, 9 frontend tests and a Chrome workflow with empty, populated and over-budget dashboards.
 
 ## PostgreSQL follow-up
 

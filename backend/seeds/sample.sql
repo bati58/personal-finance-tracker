@@ -7,7 +7,7 @@ WITH target AS (
   WHERE email = lower(btrim(current_setting('app.seed_email')))
   FOR UPDATE
 ),
-samples (key, weeks_ago, type, category, birr, note) AS (
+highlights (key, weeks_ago, type, category, birr, note) AS (
   VALUES
     ('salary',    0, 'credit', 'Salary',    22500.00, 'Monthly payroll'),
     ('groceries', 0, 'debit',  'Groceries',  1368.00, 'Fresh market'),
@@ -30,11 +30,37 @@ samples (key, weeks_ago, type, category, birr, note) AS (
     ('income7',   7, 'credit', 'Salary',    15500.00, 'Monthly payroll'),
     ('shop7',     7, 'debit',  'Shopping',   5800.00, 'Home supplies')
 ),
+-- Additional entries land on different days of ten completed weeks in Addis Ababa.
+recurring (slot, type, category, birr, note) AS (
+  VALUES
+    (1,  'debit',  'Transport',    95.00, 'Minibus to work'),
+    (2,  'debit',  'Dining',      255.00, 'Lunch in Bole'),
+    (3,  'debit',  'Groceries',   820.00, 'Vegetables and teff'),
+    (4,  'debit',  'Utilities',   240.00, 'Mobile data'),
+    (5,  'debit',  'Coffee',       65.00, 'Morning macchiato'),
+    (6,  'debit',  'Transport',   185.00, 'Ride home'),
+    (7,  'debit',  'Shopping',    455.00, 'Household essentials'),
+    (8,  'credit', 'Freelance',  4650.00, 'Editing work'),
+    (9,  'debit',  'Dining',      425.00, 'Dinner with friends'),
+    (10, 'debit',  'Leisure',     310.00, 'Weekend film')
+),
+samples AS (
+  SELECT key, type, category, birr, note,
+         current_timestamp - weeks_ago * interval '7 days' AS occurred_at
+  FROM highlights
+  UNION ALL
+  SELECT 'week-' || weeks_ago || '-' || slot, type, category,
+         round(birr * (80 + (weeks_ago * 17 + slot * 13) % 51) / 100, 2), note,
+         (date_trunc('week', current_timestamp AT TIME ZONE 'Africa/Addis_Ababa')
+            - weeks_ago * interval '7 days'
+            + ((slot - 1) * 2 / 3) * interval '1 day'
+            + (8 + slot % 4 * 3) * interval '1 hour') AT TIME ZONE 'Africa/Addis_Ababa'
+  FROM generate_series(2, 11) AS weeks(weeks_ago) CROSS JOIN recurring
+),
 inserted AS (
   INSERT INTO public.transactions (id, user_id, type, category, amount_cents, note, occurred_at)
   SELECT left(encode(sha256(convert_to('folio-sample-v1:' || target.id || ':' || samples.key, 'UTF8')), 'hex'), 24),
-         target.id, type, category, (birr * 100)::bigint, note,
-         current_timestamp - weeks_ago * interval '7 days'
+         target.id, type, category, (birr * 100)::bigint, note, samples.occurred_at
   FROM target CROSS JOIN samples
   ON CONFLICT (id) DO NOTHING
   RETURNING user_id

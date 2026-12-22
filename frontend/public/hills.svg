@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 184" fill="none">
+  <defs>
+    <radialGradient id="haze" cx="86%" cy="52%" r="52%">
+      <stop stop-color="#9cdbaa" stop-opacity=".52"/>
+      <stop offset="1" stop-color="#06483e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lake" x2="0" y2="1">
+      <stop stop-color="#9fddae"/>
+      <stop offset="1" stop-color="#2e9280"/>
+    </linearGradient>
+    <linearGradient id="dusk">
+      <stop offset=".1" stop-color="#073f38"/>
+      <stop offset=".54" stop-color="#073f38" stop-opacity=".87"/>
+      <stop offset=".86" stop-color="#073f38" stop-opacity="0"/>
+    </linearGradient>
+    <path id="pine" d="M0 0l-4 13 2-1-5 11 4-1-6 12h18L3 22l4 1-5-11 2 1z"/>
+  </defs>
+  <path fill="url(#haze)" d="M0 0h430v184H0z"/>
+  <circle cx="356" cy="76" r="33" fill="#ffe69b"/>
+  <path stroke="#fff1b9" stroke-linecap="round" opacity=".56" d="M295 66h44m-30 4h11m70-19h22m-37 6h27"/>
+  <path stroke="#ceeacd" stroke-width="1.5" stroke-linecap="round" d="M281 42q5-2 9 3 1-6 8-7m-30 17q4-1 7 2 1-4 6-5m25-24q4-1 6 3 2-4 6-5"/>
+  <path fill="#88c69e" d="m124 105 66-26 41 10 49-18 27 13 18-4 51 18 54-30v116H124z"/>
+  <path fill="#4ca48c" d="m127 123 74-40 51 15 20-6 47 18 27-7 26 2 58-25v104H127z"/>
+  <path fill="#247f6a" d="m145 131 63-32 54 10 9-4 52 14 12-3 14 1 32-10 20 1 29-15v91H145z"/>
+  <path fill="url(#lake)" d="M148 122h282v62H148z"/>
+  <path fill="#ffeeb4" d="M333 122h46l-32 3 17 2-35 2 29 1-17 3 23 1-20 2-11-1 3-2-21-2 20-4-8-1 12-2z"/>
+  <path fill="#0e6556" d="m259 124 47 2-22 4 23 5-38 9 40 9-121 1v-50zM430 101l-53 13-4 5-24 4 37 1-14 5 58 5z"/>
+  <g fill="#0e6556">
+    <use href="#pine" transform="translate(398 94) scale(.65)"/><use href="#pine" transform="translate(387 99) scale(.56)"/>
+    <use href="#pine" transform="translate(279 109) scale(.48)"/><use href="#pine" transform="translate(271 103) scale(.64)"/>
+  </g>
+  <path stroke="#bae7bd" stroke-width="1.5" d="M311 142h29m-2 16h38m-66-9h8m31-10h42m-70 29h16"/>
+  <path fill="#fff4c3" d="M355 126v23h-14q9-8 14-23Z"/>
+  <path fill="#ffbe6b" d="M357 130v19h10z"/>
+  <path fill="#083e36" d="M338 151h33l-6 4h-22z"/>
+  <path fill="#074b40" d="m430 115-54 29 26-3-30 10 14 4-48 13-57 16h149z"/>
+  <path fill="#04362f" d="M430 150q-46 13-75 34h75zM84 184h256l-54-22-40-23-31 5-42-21z"/>
+  <g fill="#04362f">
+    <use href="#pine" transform="translate(425 79) scale(2.5)"/><use href="#pine" transform="translate(404 116) scale(1.43)"/>
+    <use href="#pine" transform="translate(391 136) scale(1.15)"/><use href="#pine" transform="translate(257 109) scale(1.6)"/>
+    <use href="#pine" transform="translate(235 91) scale(2.1)"/><use href="#pine" transform="translate(279 136) scale(.94)"/>
+    <use href="#pine" transform="translate(295 146) scale(.75)"/>
+  </g>
+  <path fill="url(#dusk)" d="M0 0h430v184H0z"/>
+</svg>

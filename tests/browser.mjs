@@ -94,6 +94,8 @@ try {
   await field('Password').fill(password);
   await button('Create account').click();
   await page.getByText('Add your first transaction', { exact: false }).waitFor();
+  await page.locator('.metric.net .comparison').getByText('Unchanged').waitFor();
+  await shot('empty', 390, 844);
   assert.equal(await page.evaluate(() => localStorage.getItem('auth_token')), null);
   await button('Add transaction').click();
   await field('Amount (ETB)').fill('6.009');
@@ -122,11 +124,14 @@ try {
   await page.getByText('ETB 8,500.00 remaining').waitFor();
 
   const { seedLedger } = apiRequire('./scripts/seed');
-  assert.equal((await seedLedger(email)).inserted, 20);
+  assert.equal((await seedLedger(email)).inserted, 120);
   assert.equal((await seedLedger(email)).inserted, 0);
 
   await page.reload();
   await page.getByText('ETB 3,687.10 remaining').waitFor();
+  await page.locator('.ring').getByText(/57%/).waitFor();
+  await page.locator('.earnings .comparison').getByText('36.4% more').waitFor();
+  await page.locator('.outgoing .comparison').getByText('35.8% less').waitFor();
   await page.locator('.recharts-surface').first().waitFor();
   await shot('overview', 1440, 940);
   await shot('overview-tablet', 820, 1024);
@@ -136,15 +141,20 @@ try {
   await button('Previous week').click();
   await page.locator('.summary').getByText('ETB 9,000.00').waitFor();
   assert.equal(await field('Chart view').inputValue(), 'net');
+  await button('Previous week').click();
+  await page.locator('.summary .earnings strong').getByText('ETB 13,994.00').waitFor();
+  await button('Previous week').click();
+  await page.getByText(/over budget$/).waitFor();
+  await shot('over-budget', 768, 1024);
   await button('This week').click();
   await page.locator('.category-link').filter({ hasText: 'Groceries' }).click();
   await page.getByText('1 result', { exact: true }).waitFor();
   await button('Clear').click();
-  await page.getByText('20 results').waitFor();
+  await page.getByText('120 results').waitFor();
   await shot('history-phone', 320, 700);
   await shot('history', 1240, 860);
   await button('Next page').click();
-  await page.getByText('Page 2 of 2').waitFor();
+  await page.getByText('Page 2 of 8').waitFor();
   await field('Search').fill('Fresh market');
   await button('Apply').click();
   await page.getByText('1 result', { exact: true }).waitFor();
