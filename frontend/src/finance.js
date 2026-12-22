@@ -13,7 +13,7 @@ export const localInput = (date = new Date()) => {
   const adjusted = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
   return adjusted.toISOString().slice(0, 16);
 };
-export const dateOnly = (date) => localInput(date).slice(0, 10);
+const dateOnly = (date) => localInput(date).slice(0, 10);
 
 export function moveDate(value, days) {
   const date = new Date(`${value}T12:00`);

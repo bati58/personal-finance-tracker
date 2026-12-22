@@ -43,3 +43,16 @@ test('register form explains validation errors before making a request', () => {
   expect(screen.getByText('Enter at least 8 characters.')).toBeVisible();
   expect(screen.getByLabelText('Full name')).toHaveAttribute('aria-invalid', 'true');
 });
+
+test('the UTF-8 byte limit applies to new passwords and preserves existing logins', () => {
+  render(<AuthForm onAuthSuccess={() => {}} />);
+  const enterPassword = () =>
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'ሰ'.repeat(25) } });
+  enterPassword();
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  expect(screen.queryByText(/72 UTF-8 bytes/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Create an account' }));
+  enterPassword();
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+  expect(screen.getByText(/72 UTF-8 bytes/)).toBeVisible();
+});

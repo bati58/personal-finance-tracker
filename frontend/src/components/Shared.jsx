@@ -65,6 +65,13 @@ export function Field({ label, labelAction, error, icon: Icon, children, ...inpu
   );
 }
 
+export function passwordError(password, { existing = false } = {}) {
+  if (password.length < 8) return 'Enter at least 8 characters.';
+  if (!existing && new TextEncoder().encode(password).length > 72) {
+    return 'Choose a shorter password (maximum 72 UTF-8 bytes).';
+  }
+}
+
 export function PasswordField({ label, ...props }) {
   const [visible, setVisible] = useState(false);
   return (

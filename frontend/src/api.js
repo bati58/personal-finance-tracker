@@ -9,6 +9,11 @@ export function errorMessage(error) {
   return error.message || 'Unable to complete this request.';
 }
 
+export function formErrors(error) {
+  const fields = Object.entries(error.fields || {}).map(([key, messages]) => [key, messages[0]]);
+  return fields.length ? Object.fromEntries(fields) : { form: errorMessage(error) };
+}
+
 export async function request(path, { method = 'GET', data, signal, csv = false } = {}) {
   const timeout = AbortSignal.timeout(csv ? 120000 : 20000);
   const response = await fetch(API_BASE_URL + path, {

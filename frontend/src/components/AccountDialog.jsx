@@ -4,7 +4,7 @@ import { CalendarDays, ChevronRight, KeyRound, Mail, UserRound, Wallet, X } from
 import { Avatar, Field } from './Shared';
 import { ThemePicker } from './ThemeToggle';
 import { money } from '../finance';
-import { errorMessage, request } from '../api';
+import { formErrors, request } from '../api';
 
 function Settings({ user, onAction }) {
   return (
@@ -52,7 +52,7 @@ export default function AccountDialog({ view, user, onClose, onSaved, onAction }
       const { data } = await request('/auth/profile', { method: 'PATCH', data: { name: name.trim() } });
       onSaved('Profile updated.', data.user);
     } catch (error) {
-      setErrors(error.fields?.name ? { name: error.fields.name[0] } : { form: errorMessage(error) });
+      setErrors(formErrors(error));
       setBusy(false);
     }
   }

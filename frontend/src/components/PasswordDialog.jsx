@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import Dialog from '@mui/material/Dialog';
 import { KeyRound, Mail, ShieldCheck, X } from 'lucide-react';
-import { errorMessage, request } from '../api';
-import { Field, PasswordField } from './Shared';
+import { formErrors, request } from '../api';
+import { Field, passwordError, PasswordField } from './Shared';
 
 export default function PasswordDialog({ reset = false, email, onClose, onSuccess }) {
   const [busy, setBusy] = useState(false);
@@ -14,10 +14,8 @@ export default function PasswordDialog({ reset = false, email, onClose, onSucces
     if (busy) return;
     const { confirmPassword, ...data } = Object.fromEntries(new FormData(event.currentTarget));
     const issues = {};
-    if (data.newPassword.length < 8) issues.newPassword = 'Enter at least 8 characters.';
-    if (new TextEncoder().encode(data.newPassword).length > 72) {
-      issues.newPassword = 'Choose a shorter password (maximum 72 UTF-8 bytes).';
-    }
+    const passwordIssue = passwordError(data.newPassword);
+    if (passwordIssue) issues.newPassword = passwordIssue;
     if (data.currentPassword === data.newPassword) issues.newPassword = 'Choose a different password.';
     if (confirmPassword !== data.newPassword) issues.confirmPassword = 'Passwords do not match.';
     if (reset && !/^[A-Za-z0-9_-]{32}$/.test(data.code.trim())) {
@@ -33,8 +31,7 @@ export default function PasswordDialog({ reset = false, email, onClose, onSucces
       });
       onSuccess('Password updated. Sign in with your new password.');
     } catch (error) {
-      const fields = Object.entries(error.fields || {}).map(([key, list]) => [key, list[0]]);
-      setErrors(fields.length ? Object.fromEntries(fields) : { form: errorMessage(error) });
+      setErrors(formErrors(error));
       setBusy(false);
     }
   }

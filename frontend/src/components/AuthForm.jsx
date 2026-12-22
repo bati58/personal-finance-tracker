@@ -1,8 +1,8 @@
 import { lazy, Suspense, useState } from 'react';
 import { ArrowRight, Mail, UserRound } from 'lucide-react';
-import { errorMessage, request } from '../api';
+import { formErrors, request } from '../api';
 import { personalApp } from '../config';
-import { Brand, Field, Feedback, PasswordField } from './Shared';
+import { Brand, Field, Feedback, passwordError, PasswordField } from './Shared';
 import ThemeToggle from './ThemeToggle';
 
 const PasswordDialog = lazy(() => import('./PasswordDialog'));
@@ -24,10 +24,8 @@ export default function AuthForm({ onAuthSuccess, notice }) {
     const issues = {};
     if (register && data.name.trim().length < 2) issues.name = 'Enter at least two characters.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) issues.email = 'Enter a valid email address.';
-    if (data.password.length < 8) issues.password = 'Enter at least 8 characters.';
-    if (register && new TextEncoder().encode(data.password).length > 72) {
-      issues.password = 'Choose a shorter password (maximum 72 UTF-8 bytes).';
-    }
+    const passwordIssue = passwordError(data.password, { existing: !register });
+    if (passwordIssue) issues.password = passwordIssue;
     setErrors(issues);
     if (Object.keys(issues).length) return;
     setBusy(true);
@@ -38,8 +36,7 @@ export default function AuthForm({ onAuthSuccess, notice }) {
       });
       onAuthSuccess(result.data.user);
     } catch (error) {
-      const fields = Object.entries(error.fields || {}).map(([key, messages]) => [key, messages[0]]);
-      setErrors(fields.length ? Object.fromEntries(fields) : { form: errorMessage(error) });
+      setErrors(formErrors(error));
     } finally {
       setBusy(false);
     }
@@ -60,7 +57,7 @@ export default function AuthForm({ onAuthSuccess, notice }) {
       const result = await request('/sample', { method: 'POST' });
       onAuthSuccess(result.data.user);
     } catch (error) {
-      setErrors({ form: errorMessage(error) });
+      setErrors(formErrors(error));
     } finally {
       setBusy(false);
     }
@@ -76,7 +73,7 @@ export default function AuthForm({ onAuthSuccess, notice }) {
           <br />
           <em>your money.</em>
         </div>
-        <img className="scene" src="/lake.svg" alt="" />
+        <img className="scene" src="/hills.svg" alt="" />
       </div>
       <section className="auth-side" aria-labelledby="auth-title">
         <div className="auth-content">
