@@ -1,7 +1,6 @@
 import {
   ArrowDownLeft,
   ArrowUpRight,
-  Zap,
   BookOpen,
   BriefcaseBusiness,
   CarFront,
@@ -13,7 +12,8 @@ import {
   Plane,
   ShoppingBag,
   ShoppingBasket,
-  Utensils
+  Utensils,
+  Zap
 } from 'lucide-react';
 
 const categories = new Map([

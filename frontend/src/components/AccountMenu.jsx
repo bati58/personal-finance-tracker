@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, LogOut, Settings, UserRound } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Avatar } from './Shared';
 
 const options = [

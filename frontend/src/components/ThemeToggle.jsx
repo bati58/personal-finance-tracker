@@ -1,5 +1,5 @@
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Moon, Sun, Monitor } from 'lucide-react';
 
 const key = 'folio.theme';
 const deviceTheme = () =>

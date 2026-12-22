@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import Dialog from '@mui/material/Dialog';
 import { CalendarDays, ChevronRight, KeyRound, Mail, UserRound, Wallet, X } from 'lucide-react';
+import { useState } from 'react';
+import { formErrors, request } from '../api';
+import { money } from '../finance';
 import { Avatar, Field } from './Shared';
 import { ThemePicker } from './ThemeToggle';
-import { money } from '../finance';
-import { formErrors, request } from '../api';
 
 function Settings({ user, onAction }) {
   return (

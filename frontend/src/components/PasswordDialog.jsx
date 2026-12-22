@@ -1,8 +1,8 @@
-import { useState } from 'react';
 import Dialog from '@mui/material/Dialog';
 import { KeyRound, Mail, ShieldCheck, X } from 'lucide-react';
+import { useState } from 'react';
 import { formErrors, request } from '../api';
-import { Field, passwordError, PasswordField } from './Shared';
+import { Field, PasswordField, passwordError } from './Shared';
 
 export default function PasswordDialog({ reset = false, email, onClose, onSuccess }) {
   const [busy, setBusy] = useState(false);

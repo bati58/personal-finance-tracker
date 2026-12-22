@@ -1,8 +1,8 @@
-import { lazy, Suspense, useState } from 'react';
 import { ArrowRight, Mail, UserRound } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
 import { formErrors, request } from '../api';
 import { personalApp } from '../config';
-import { Brand, Field, Feedback, passwordError, PasswordField } from './Shared';
+import { Brand, Feedback, Field, PasswordField, passwordError } from './Shared';
 import ThemeToggle from './ThemeToggle';
 
 const PasswordDialog = lazy(() => import('./PasswordDialog'));

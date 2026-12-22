@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   ChevronLeft,
@@ -6,15 +5,16 @@ import {
   Download,
   ListFilter,
   Pencil,
+  ReceiptText,
   Search,
-  Trash2,
-  ReceiptText
+  Trash2
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { errorMessage, request } from '../api';
-import useResource from '../hooks/useResource';
 import { historyQuery, money } from '../finance';
-import { Feedback, Field } from './Shared';
+import useResource from '../hooks/useResource';
 import CategoryIcon from './CategoryIcon';
+import { Feedback, Field } from './Shared';
 
 const pageSize = 15;
 const defaults = { q: '', type: '', category: '', start: '', end: '', sort: 'newest' };

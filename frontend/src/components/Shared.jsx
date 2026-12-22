@@ -1,5 +1,5 @@
+import { Eye, EyeOff, LockKeyhole, RefreshCw } from 'lucide-react';
 import { Component, useState } from 'react';
-import { RefreshCw, Eye, EyeOff, LockKeyhole } from 'lucide-react';
 
 export function Brand() {
   return (

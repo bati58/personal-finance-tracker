@@ -1,21 +1,21 @@
-import { useEffect, useState, lazy, Suspense } from 'react';
 import {
-  LayoutGrid,
   ArrowRightLeft,
-  Plus,
-  CheckCircle2,
-  X,
   CalendarDays,
+  CheckCircle2,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  LayoutGrid,
+  Plus,
+  X
 } from 'lucide-react';
-import { request, errorMessage } from '../api';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { errorMessage, request } from '../api';
 import { personalApp } from '../config';
+import { moveDate, shortDate, weekStart } from '../finance';
+import AccountMenu from './AccountMenu';
 import { Brand, Feedback } from './Shared';
 import ThemeToggle from './ThemeToggle';
-import AccountMenu from './AccountMenu';
 import TransactionList from './TransactionList';
-import { moveDate, shortDate, weekStart } from '../finance';
 
 const WeeklyReport = lazy(() => import('./WeeklyReport'));
 const Editor = lazy(() => import('./TransactionForm'));

@@ -21,13 +21,14 @@ test('legacy import is atomic, startup preserves rows and production cookies are
     const tables = await query(
       "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename"
     );
-    assert.deepEqual(tables.rows.map((row) => row.tablename), [
-      'migrations',
-      'sessions',
-      'transactions',
-      'users'
-    ]);
-    assert.equal((await query("SELECT to_regnamespace('folio') AS old_schema")).rows[0].old_schema, null);
+    assert.deepEqual(
+      tables.rows.map((row) => row.tablename),
+      ['migrations', 'sessions', 'transactions', 'users']
+    );
+    assert.equal(
+      (await query("SELECT to_regnamespace('folio') AS old_schema")).rows[0].old_schema,
+      null
+    );
     const user = {
       _id: newId(),
       name: 'Legacy User',

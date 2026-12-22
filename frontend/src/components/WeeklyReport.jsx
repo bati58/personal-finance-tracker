@@ -1,5 +1,5 @@
+import { ArrowDownLeft, ArrowUpRight, Pencil, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, TrendingDown, TrendingUp, Pencil, Wallet } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -11,8 +11,8 @@ import {
   YAxis
 } from 'recharts';
 import { currency, money, moveDate, shortDate } from '../finance';
-import CategoryIcon from './CategoryIcon';
 import useResource from '../hooks/useResource';
+import CategoryIcon from './CategoryIcon';
 import { Feedback } from './Shared';
 
 const compact = new Intl.NumberFormat('en-ET', {

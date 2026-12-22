@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { errorMessage, request, SESSION_HINT } from './api';
 import AuthForm from './components/AuthForm';
 import { Feedback } from './components/Shared';
-import { errorMessage, request, SESSION_HINT } from './api';
 
 const Dashboard = lazy(() => import('./components/Dashboard'));
 
