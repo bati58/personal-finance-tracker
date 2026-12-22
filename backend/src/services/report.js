@@ -11,7 +11,7 @@ async function weeklyReport(userId, { date, timezone, detail }) {
   const result = await query(
     `WITH buckets AS (
     SELECT width_bucket(occurred_at, ARRAY[$2,$3,$4,$5,$6,$7,$8,$9]::timestamptz[]) AS week,
-           type, amount_cents FROM folio.transactions
+           type, amount_cents FROM public.transactions
     WHERE user_id=$1 AND occurred_at >= $2::timestamptz AND occurred_at < $10::timestamptz
   )
   SELECT week,
@@ -35,7 +35,7 @@ async function weeklyReport(userId, { date, timezone, detail }) {
   if (!detail) return weeks;
 
   const { rows } = await query(
-    `SELECT category, sum(amount_cents) AS total FROM folio.transactions
+    `SELECT category, sum(amount_cents) AS total FROM public.transactions
     WHERE user_id=$1 AND type='debit' AND occurred_at >= $2 AND occurred_at < $3
     GROUP BY category ORDER BY total DESC, category LIMIT 5`,
     [userId, boundaries[7], boundaries[8]]

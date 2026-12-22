@@ -1,10 +1,10 @@
 -- Run with npm --prefix backend run db:seed -- --email=your-account@example.com
 -- In pgAdmin, run BEGIN and SET LOCAL before this statement, then COMMIT afterwards.
--- Example: BEGIN; SET LOCAL folio.seed_email = 'your-account@example.com';
+-- Example: BEGIN; SET LOCAL app.seed_email = 'your-account@example.com';
 -- Amounts in the list below are Ethiopian birr, with 100 santim per birr.
 WITH target AS (
-  SELECT id FROM folio.users
-  WHERE email = lower(btrim(current_setting('folio.seed_email')))
+  SELECT id FROM public.users
+  WHERE email = lower(btrim(current_setting('app.seed_email')))
   FOR UPDATE
 ),
 samples (key, weeks_ago, type, category, birr, note) AS (
@@ -31,7 +31,7 @@ samples (key, weeks_ago, type, category, birr, note) AS (
     ('shop7',     7, 'debit',  'Shopping',   5800.00, 'Home supplies')
 ),
 inserted AS (
-  INSERT INTO folio.transactions (id, user_id, type, category, amount_cents, note, occurred_at)
+  INSERT INTO public.transactions (id, user_id, type, category, amount_cents, note, occurred_at)
   SELECT left(encode(sha256(convert_to('folio-sample-v1:' || target.id || ':' || samples.key, 'UTF8')), 'hex'), 24),
          target.id, type, category, (birr * 100)::bigint, note,
          current_timestamp - weeks_ago * interval '7 days'
@@ -40,10 +40,10 @@ inserted AS (
   RETURNING user_id
 ),
 budget AS (
-  UPDATE folio.users SET weekly_budget_cents = 850000, updated_at = now()
+  UPDATE public.users SET weekly_budget_cents = 850000, updated_at = now()
   WHERE id IN (SELECT user_id FROM inserted)
     AND weekly_budget_cents IS NULL
-    AND NOT EXISTS (SELECT 1 FROM folio.transactions t WHERE t.user_id = folio.users.id)
+    AND NOT EXISTS (SELECT 1 FROM public.transactions t WHERE t.user_id = public.users.id)
   RETURNING id
 )
 SELECT EXISTS (SELECT 1 FROM target) AS found,

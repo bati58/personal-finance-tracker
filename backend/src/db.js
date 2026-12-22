@@ -30,17 +30,16 @@ async function migrate() {
   const scripts = (await readdir(folder)).filter((file) => /^\d+_.*\.sql$/.test(file)).sort();
   await atomic(async (client) => {
     if (!embedded) await client.query('SELECT pg_advisory_xact_lock(793423921)');
-    await client.query('CREATE SCHEMA IF NOT EXISTS folio');
-    await client.query(`CREATE TABLE IF NOT EXISTS folio.migrations (
+    await client.query(`CREATE TABLE IF NOT EXISTS public.migrations (
       script text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now()
     )`);
-    const { rows } = await client.query('SELECT script FROM folio.migrations');
+    const { rows } = await client.query('SELECT script FROM public.migrations');
     for (const script of scripts) {
       if (rows.some((row) => row.script === script)) continue;
       const sql = await readFile(path.join(folder, script), 'utf8');
       if (embedded) await client.exec(sql);
       else await client.query(sql);
-      await client.query('INSERT INTO folio.migrations (script) VALUES ($1)', [script]);
+      await client.query('INSERT INTO public.migrations (script) VALUES ($1)', [script]);
     }
   });
 }

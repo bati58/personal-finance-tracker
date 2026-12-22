@@ -7,7 +7,7 @@ async function importLedger(users, transactions) {
     const counts = { users: 0, transactions: 0 };
     for await (const user of users) {
       await client.query(
-        `INSERT INTO folio.users
+        `INSERT INTO public.users
         (id,name,email,password_hash,weekly_budget_cents,created_at,updated_at)
         VALUES ($1,$2,$3,$4,$5,coalesce($6,now()),coalesce($7,now()))`,
         [
@@ -24,7 +24,7 @@ async function importLedger(users, transactions) {
     }
     for await (const row of transactions) {
       await client.query(
-        `INSERT INTO folio.transactions
+        `INSERT INTO public.transactions
         (id,user_id,type,amount_cents,category,note,occurred_at,created_at,updated_at)
         VALUES ($1,$2,$3,$4,$5,$6,$7,coalesce($8,now()),coalesce($9,now()))`,
         [

@@ -5,7 +5,7 @@ async function setup() {
   if (!process.env.PGDATABASE && !process.env.DATABASE_URL) throw new Error('Missing database name');
   await connectDb();
   const { rows } = await query(`SELECT current_database() AS database,
-    (SELECT count(*) FROM folio.migrations) AS migrations`);
+    (SELECT count(*) FROM public.migrations) AS migrations`);
   console.log('PostgreSQL ready', rows[0]);
 }
 

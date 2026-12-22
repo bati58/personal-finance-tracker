@@ -18,6 +18,16 @@ test('legacy import is atomic, startup preserves rows and production cookies are
   try {
     const { validateConfig } = require('../src/config');
     validateConfig();
+    const tables = await query(
+      "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename"
+    );
+    assert.deepEqual(tables.rows.map((row) => row.tablename), [
+      'migrations',
+      'sessions',
+      'transactions',
+      'users'
+    ]);
+    assert.equal((await query("SELECT to_regnamespace('folio') AS old_schema")).rows[0].old_schema, null);
     const user = {
       _id: newId(),
       name: 'Legacy User',
@@ -34,10 +44,10 @@ test('legacy import is atomic, startup preserves rows and production cookies are
       date: new Date('2025-07-02T22:05:09.000Z')
     };
     await assert.rejects(importLedger([user], [{ ...existing, userId: newId() }]), { code: '23503' });
-    assert.equal((await query('SELECT id FROM folio.users')).rows.length, 0);
+    assert.equal((await query('SELECT id FROM public.users')).rows.length, 0);
     await importLedger([user], [existing]);
     await assert.rejects(importLedger([user], [existing]), { code: '23505' });
-    await query('CREATE INDEX existing_custom_index ON folio.transactions(category)');
+    await query('CREATE INDEX existing_custom_index ON public.transactions(category)');
     await migrate();
     const result = await Transaction.get(user._id, existing._id);
     assert.equal(result.amount, 13.09);
@@ -46,7 +56,7 @@ test('legacy import is atomic, startup preserves rows and production cookies are
     assert.equal(
       (
         await query(
-          "SELECT * FROM pg_indexes WHERE schemaname='folio' AND indexname IN ('existing_custom_index','transactions_history')"
+          "SELECT * FROM pg_indexes WHERE schemaname='public' AND indexname IN ('existing_custom_index','transactions_history')"
         )
       ).rows.length,
       2

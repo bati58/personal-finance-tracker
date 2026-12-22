@@ -10,8 +10,8 @@ async function setupTestDb() {
 }
 
 async function clearDb() {
-  await query('DELETE FROM folio.transactions');
-  await query('DELETE FROM folio.users');
+  await query('DELETE FROM public.transactions');
+  await query('DELETE FROM public.users');
 }
 
 module.exports = { setupTestDb, clearDb, teardownTestDb: disconnectDb };

@@ -17,7 +17,7 @@ function publicUser(row) {
 
 async function create({ name, email, passwordHash }) {
   const result = await query(
-    `INSERT INTO folio.users (id, name, email, password_hash)
+    `INSERT INTO public.users (id, name, email, password_hash)
     VALUES ($1, $2, $3, $4) RETURNING ${fields}`,
     [newId(), name, email, passwordHash]
   );
@@ -25,18 +25,18 @@ async function create({ name, email, passwordHash }) {
 }
 
 async function findById(id) {
-  const result = await query(`SELECT ${fields} FROM folio.users WHERE id=$1`, [id]);
+  const result = await query(`SELECT ${fields} FROM public.users WHERE id=$1`, [id]);
   return publicUser(result.rows[0]);
 }
 
 async function credentials(email) {
-  const result = await query(`SELECT ${fields}, password_hash FROM folio.users WHERE email=$1`, [email]);
+  const result = await query(`SELECT ${fields}, password_hash FROM public.users WHERE email=$1`, [email]);
   return { user: publicUser(result.rows[0]), hash: result.rows[0]?.password_hash };
 }
 
 async function setBudget(id, cents) {
   const result = await query(
-    `UPDATE folio.users SET weekly_budget_cents=$2, updated_at=now()
+    `UPDATE public.users SET weekly_budget_cents=$2, updated_at=now()
     WHERE id=$1 RETURNING ${fields}`,
     [id, cents]
   );

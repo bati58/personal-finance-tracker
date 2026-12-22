@@ -4,11 +4,11 @@ Folio is a private Ethiopian birr (ETB) ledger for recording income and expenses
 
 ![Weekly overview with sample data](screenshot.png)
 
-[Sign-in screen](screenshot0.png) · [Mobile overview](docs/overview-phone.png) · [Engineering report](AUDIT.md) · [Previous public demo](https://personal-finance-tracker-virid-nine.vercel.app/)
+[Sign-in screen](screenshot0.png) · [Mobile overview](docs/overview-phone.png) · [Engineering report](AUDIT.md)
 
-The previous public demo is a separate deployment. This branch has only been verified locally.
+## Run with persistent records
 
-## Try the local preview
+Use [http://localhost:5173](http://localhost:5173) for your accounts and transactions. The local API writes to **finance-tracker → Schemas → public → Tables** in PostgreSQL.
 
 Use Node 24.15 or newer in the Node 24 line and npm. Run these commands from the repository root.
 
@@ -16,14 +16,7 @@ Use Node 24.15 or newer in the Node 24 line and npm. Run these commands from the
 npm ci
 npm --prefix backend ci
 npm --prefix frontend ci
-npm run demo
 ```
-
-Open [the preview](http://127.0.0.1:4174) and choose **Explore sample account**. The demo runs PostgreSQL in memory with PGlite and loads fictional entries. Its public test login is `sam@example.test` with password `FolioDemo2026!`. The sample login is available only in the preview. No database service or project `.env` is required.
-
-**Only use fictional data in the preview.** All visitors to the local sample account share its ledger. Closing the server with Ctrl+C discards preview data. New registrations open the [personal tracker](http://localhost:5173/#register), which requires the regular frontend and API below. Its PostgreSQL records survive a restart. Opening the personal tracker does not transfer entries from any preview.
-
-## Run with persistent records
 
 1. Install the dependencies above and start PostgreSQL. Use an existing database named `finance-tracker`, or create it once in pgAdmin. PostgreSQL 18 was used for local verification.
 2. Create `backend/.env` from [the backend example](backend/.env.example). Keep any existing configuration. On PowerShell, the following creates the file if it is absent and fills in a random signing key without printing it.
@@ -37,7 +30,7 @@ Open [the preview](http://127.0.0.1:4174) and choose **Explore sample account**.
    ```
 
 3. In the ignored `backend/.env`, set `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` and `PGPASSWORD`. Quote passwords with special characters. Keep real values out of `.env.example`. Alternatively set `DATABASE_URL`. Use a random `JWT_SECRET` of at least 32 bytes. Replacing a signing key invalidates old bearer tokens.
-4. Run `npm --prefix backend run db:setup` to verify the connection and apply the versioned SQL migrations. The PostgreSQL role needs permission to create the `folio` schema and its tables on first startup. The API also checks migrations on startup. Start the API in one terminal and the frontend in another.
+4. Run `npm --prefix backend run db:setup` to verify the connection and apply the versioned SQL migrations. The PostgreSQL role needs permission to create tables in the default `public` schema. The API also checks migrations on startup. Start the API in one terminal and the frontend in another.
 
    ```sh
    npm --prefix backend run dev
@@ -51,7 +44,15 @@ Open [the preview](http://127.0.0.1:4174) and choose **Explore sample account**.
 
 ## PostgreSQL schema and sample data
 
-The [initial migration](backend/migrations/001_ledger.sql) defines the tables, foreign keys, constraints and indexes. The [migration runner](backend/src/db.js) creates the `folio` schema and keeps track of applied SQL files in `folio.migrations`. In pgAdmin, expand **Databases → finance-tracker → Schemas → folio → Tables**. Run `npm --prefix backend run db:setup` from the project root for a new database. The command skips completed migrations.
+The [initial migration](backend/migrations/001_ledger.sql) defines the tables, foreign keys, constraints and indexes. The [migration runner](backend/src/db.js) records applied SQL files in `public.migrations`. Repeated setup skips completed migrations.
+
+In pgAdmin, refresh **Databases → finance-tracker → Schemas → public → Tables**. Open the Query Tool on `finance-tracker` and rerun this query after registering to see the newest accounts first.
+
+```sql
+SELECT name, email, created_at FROM public.users ORDER BY created_at DESC;
+```
+
+The `public.transactions` table stores ledger entries. The `user_id` column links each entry to `public.users.id`. The `public.sessions` table stores browser sessions.
 
 The [seed file](backend/seeds/sample.sql) contains 20 fictional ETB transactions spanning eight weeks. The [seed command](backend/scripts/seed.js) targets one **existing** account. To keep sample data separate, first register a second account in the app and substitute its email in this command.
 
@@ -65,7 +66,7 @@ To import through pgAdmin instead, open the Query Tool for `finance-tracker`. St
 
 ```sql
 BEGIN;
-SET LOCAL folio.seed_email = 'your-account@example.com';
+SET LOCAL app.seed_email = 'your-account@example.com';
 ```
 
 The result shows whether the account was found, how many entries were inserted and whether a budget was added.
@@ -120,7 +121,7 @@ Example transaction payload
 
 ## Verification
 
-Run from the repository root. The API and browser suites start isolated databases. Browser checks require Chrome or a Chromium executable provided through `CHROME_PATH`.
+Run from the repository root. The API and browser suites start isolated databases. Browser checks require Chrome or a Chromium executable provided through `CHROME_PATH`. The optional `npm run demo` preview uses a temporary database with fictional data. Always use [the persistent tracker](http://localhost:5173) for personal records.
 
 ```sh
 npm run lint
@@ -140,6 +141,6 @@ Screenshots are written to the ignored `test-results/` directory. The browser su
 - Serve `frontend/dist` over HTTPS. Production builds default to `/api`. Forward that prefix to Express with the prefix removed. Alternatively, configure a same-site HTTPS API origin with `VITE_API_URL` at build time. Never put secrets in Vite variables.
 - Run `npm --prefix backend start` with `NODE_ENV=production`, private PostgreSQL connection settings, a signing key, and exact comma-separated HTTPS frontend origins in `CORS_ORIGINS`. The API binds to loopback by default. Set `HOST` explicitly in containers. The browser session lasts seven days. SameSite=Lax cookies require same-site hosting. An unrelated frontend domain needs a same-site API proxy.
 - Configure `TRUSTED_PROXIES` only when necessary with the exact IP addresses of trusted reverse proxies that sanitize forwarded headers. Default limits are 15 login or registration requests per 15 minutes and 240 API requests per minute per IP. Use a shared limiter store before running multiple replicas.
-- Apply the SQL files in `backend/migrations` through the provided runner. The migration ledger is `folio.migrations`. PostgreSQL startup uses an advisory lock and a transaction. Use a dedicated PostgreSQL role and verified backups for production.
+- Apply the SQL files in `backend/migrations` through the provided runner. The migration ledger is `public.migrations`. PostgreSQL startup uses an advisory lock and a transaction. Use a dedicated PostgreSQL role and verified backups for production.
 - For rollback to MongoDB, pause writes, preserve a PostgreSQL backup and reconcile any post-cutover changes before switching. The earlier MongoDB release cannot read PostgreSQL records. Do not drop the SQL schema or remove the original database during rollback.
 - Configure backups, restore drills, TLS, monitoring and frontend security headers at the deployment layer. Avoid recording personal search terms, credentials, request bodies or tokens in proxy logs.

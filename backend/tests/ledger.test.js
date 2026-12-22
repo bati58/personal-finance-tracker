@@ -25,7 +25,7 @@ beforeAll(async () => {
 });
 afterAll(teardownTestDb);
 beforeEach(async () => {
-  await query('DELETE FROM folio.transactions WHERE user_id=$1', [userId]);
+  await query('DELETE FROM public.transactions WHERE user_id=$1', [userId]);
 });
 
 test('startup rejects missing signing secrets', () => {
@@ -91,7 +91,7 @@ test('invalid amounts, ids, filters and dates fail without writes', async () => 
   }
   await request(app).get('/transactions/no-id').set(owner).expect(400);
   await request(app).get('/report/weekly?timezone=bad').set(owner).expect(400);
-  expect((await query('SELECT id FROM folio.transactions')).rows).toHaveLength(0);
+  expect((await query('SELECT id FROM public.transactions')).rows).toHaveLength(0);
 });
 
 test('schema enforces integer cents and creates the ordered history index', async () => {
@@ -100,7 +100,7 @@ test('schema enforces integer cents and creates the ordered history index', asyn
     code: '23514'
   });
   const indexes = await query(
-    "SELECT indexdef FROM pg_indexes WHERE schemaname='folio' AND indexname='transactions_history'"
+    "SELECT indexdef FROM pg_indexes WHERE schemaname='public' AND indexname='transactions_history'"
   );
   expect(indexes.rows[0].indexdef).toContain('user_id, occurred_at DESC, id DESC');
 });
@@ -222,7 +222,7 @@ test('expired cookies are rejected even before expired sessions are cleaned up',
     .set(header)
     .send({ email: 'test@example.com', password: 'Password123!' })
     .expect(200);
-  await query('UPDATE folio.sessions SET expires_at=to_timestamp(0) WHERE user_id=$1', [userId]);
+  await query('UPDATE public.sessions SET expires_at=to_timestamp(0) WHERE user_id=$1', [userId]);
   await client.get('/transactions').set(header).expect(401);
 });
 
