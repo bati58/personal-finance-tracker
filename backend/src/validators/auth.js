@@ -19,4 +19,26 @@ const registerSchema = loginSchema.extend({
   )
 });
 
-module.exports = { registerSchema, loginSchema };
+const changePasswordSchema = z
+  .object({
+    currentPassword: loginSchema.shape.password,
+    newPassword: registerSchema.shape.password
+  })
+  .strict()
+  .refine((data) => data.currentPassword !== data.newPassword, {
+    path: ['newPassword'],
+    message: 'Choose a different password.'
+  });
+
+const resetPasswordSchema = z
+  .object({
+    email: loginSchema.shape.email,
+    code: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9_-]{32}$/, 'Enter the 32-character reset code.'),
+    newPassword: registerSchema.shape.password
+  })
+  .strict();
+
+module.exports = { registerSchema, loginSchema, changePasswordSchema, resetPasswordSchema };

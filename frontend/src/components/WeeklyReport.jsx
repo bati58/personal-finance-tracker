@@ -23,10 +23,10 @@ const label = (iso) => shortDate(`${iso}T12:00`);
 
 function Trend({ weeks, net, setNet }) {
   const series = net
-    ? [['net_flow', 'Net flow', '#13796a']]
+    ? [['net_flow', 'Net flow', 'var(--chart-green)']]
     : [
-        ['total_credit', 'Income', '#11846b'],
-        ['total_debit', 'Expenses', '#f6a26f']
+        ['total_credit', 'Income', 'var(--chart-green)'],
+        ['total_debit', 'Expenses', 'var(--chart-orange)']
       ];
   const empty = !weeks.some((week) => week.total_credit || week.total_debit);
 
@@ -66,7 +66,7 @@ function Trend({ weeks, net, setNet }) {
             initialDimension={{ width: 300, height: 225 }}
           >
             <BarChart data={weeks} margin={{ top: 10, right: 5, left: -2, bottom: 0 }} barGap={4}>
-              <CartesianGrid vertical={false} stroke="#dde7e3" strokeDasharray="4 4" />
+              <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 4" />
               <XAxis
                 dataKey="week_start"
                 tickFormatter={label}
@@ -75,7 +75,7 @@ function Trend({ weeks, net, setNet }) {
                 dy={6}
                 minTickGap={10}
                 fontSize={11}
-                stroke="#596b65"
+                stroke="var(--muted)"
               />
               <YAxis
                 axisLine={false}
@@ -83,15 +83,21 @@ function Trend({ weeks, net, setNet }) {
                 fontSize={11}
                 width={54}
                 tickFormatter={(value) => compact.format(value)}
-                stroke="#596b65"
+                stroke="var(--muted)"
               />
               <Tooltip
                 formatter={(value) => money(value)}
                 labelFormatter={(value) => `Week of ${label(value)}`}
-                contentStyle={{ borderRadius: 10, fontSize: 13 }}
-                cursor={{ fill: '#eef5f2' }}
+                contentStyle={{
+                  borderRadius: 10,
+                  fontSize: 13,
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--line)'
+                }}
+                itemStyle={{ color: 'var(--text)' }}
+                cursor={{ fill: 'var(--soft)' }}
               />
-              <ReferenceLine y={0} stroke="#c8d6d1" />
+              <ReferenceLine y={0} stroke="var(--line)" />
               {series.map(([key, name, color]) => (
                 <Bar
                   key={key}

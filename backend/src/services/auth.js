@@ -14,13 +14,36 @@ async function register({ name, email, password }) {
 }
 
 async function login({ email, password }) {
-  const { user, hash } = await User.credentials(email);
+  const { user, hash, version } = await User.credentials(email);
   const matches = await bcrypt.compare(password, hash || dummyPassword);
-  return matches ? user : null;
+  return matches && user ? { user, version } : null;
 }
 
-function signToken(user) {
-  return jwt.sign({ sub: user.id }, process.env.JWT_SECRET, {
+async function changePassword(account, { currentPassword, newPassword }) {
+  const { user, hash } = await User.credentials(account.email);
+  if (user?.id !== account.id || !(await bcrypt.compare(currentPassword, hash))) return false;
+  return User.replacePassword({
+    email: account.email,
+    hash,
+    passwordHash: await bcrypt.hash(newPassword, rounds)
+  });
+}
+
+async function issueResetCode(email) {
+  const code = randomBytes(24).toString('base64url');
+  return (await User.saveResetCode(email, digest(code))) ? code : null;
+}
+
+async function resetPassword({ email, code, newPassword }) {
+  return User.replacePassword({
+    email,
+    resetDigest: digest(code),
+    passwordHash: await bcrypt.hash(newPassword, rounds)
+  });
+}
+
+function signToken(user, version) {
+  return jwt.sign({ sub: user.id, version }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
     algorithm: 'HS256'
   });
@@ -29,18 +52,29 @@ function signToken(user) {
 function verifyToken(token) {
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
-    return typeof payload.sub === 'string' && /^[a-f\d]{24}$/i.test(payload.sub) && payload.exp
-      ? payload.sub
+    const version = payload.version ?? 0;
+    return typeof payload.sub === 'string' &&
+      /^[a-f\d]{24}$/i.test(payload.sub) &&
+      payload.exp &&
+      Number.isSafeInteger(version) &&
+      version >= 0 &&
+      version <= 2147483647
+      ? { id: payload.sub, version }
       : null;
   } catch {
     return null;
   }
 }
 
-async function createSession(userId) {
+async function createSession(userId, version = 0) {
   const token = randomBytes(32).toString('hex');
-  await Session.create(digest(token), userId, new Date(Date.now() + SESSION_MS));
-  return token;
+  const created = await Session.create(
+    digest(token),
+    userId,
+    new Date(Date.now() + SESSION_MS),
+    version
+  );
+  return created ? token : null;
 }
 
 async function sessionUser(token) {
@@ -54,6 +88,9 @@ function revokeSession(token) {
 module.exports = {
   register,
   login,
+  changePassword,
+  issueResetCode,
+  resetPassword,
   signToken,
   verifyToken,
   createSession,

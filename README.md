@@ -4,7 +4,7 @@ Folio is a private Ethiopian birr (ETB) ledger for recording income and expenses
 
 ![Weekly overview with sample data](screenshot.png)
 
-[Sign-in screen](screenshot0.png) · [Mobile overview](docs/overview-phone.png) · [Engineering report](AUDIT.md)
+[Sign-in screen](screenshot0.png) · [Dark mode](docs/overview-dark.png) · [Mobile overview](docs/overview-phone.png) · [Engineering report](AUDIT.md)
 
 ## Run with persistent records
 
@@ -42,9 +42,31 @@ npm --prefix frontend ci
 
 5. Visit [the app](http://localhost:5173) and sign in or create an account. Application accounts are separate from PostgreSQL roles. The development API defaults to [localhost on port 8000](http://localhost:8000/health). Use the same hostname for both services. Change `frontend/.env` only when you need to override `VITE_API_URL`.
 
+## Passwords and appearance
+
+Select the moon or sun on the sign-in screen or navigation bar to switch themes. Folio follows the device theme until you choose one, then stores the preference in this browser. The navigation bar stays at the top of Overview and Transactions when scrolling.
+
+To update your password, choose **Change password** under your name or the key icon on small screens. Enter your current password and confirm the new one. A password change or reset ends existing sessions for this account, including bearer tokens. Sign in again with the new password. Local files containing initial login details will still contain the previous password.
+
+### Forgotten password
+
+The local installation uses a code from the project terminal. There is no outbound email service.
+
+1. On the login screen choose **Forgot password?**
+2. If you operate this tracker, run the following command in a private terminal at the project root. On a shared installation, the administrator should verify the account owner first and deliver the code privately.
+
+   ```sh
+   npm --prefix backend run password:code
+   ```
+
+3. Enter the account email at the prompt. Copy the code into the form with that email and enter your new password twice. The code expires in 15 minutes and works once. Generating a new code replaces the previous one.
+4. Sign in with your new password. The temporary preview has fixed credentials and disables password changes.
+
 ## PostgreSQL schema and sample data
 
 The [initial migration](backend/migrations/001_ledger.sql) defines the tables, foreign keys, constraints and indexes. The [migration runner](backend/src/db.js) records applied SQL files in `public.migrations`. Repeated setup skips completed migrations.
+
+The [password migration](backend/migrations/002_passwords.sql) adds an authentication version, a reset code digest and its expiration to `public.users`. It preserves existing accounts and balances.
 
 In pgAdmin, refresh **Databases → finance-tracker → Schemas → public → Tables**. Open the Query Tool on `finance-tracker` and rerun this query after registering to see the newest accounts first.
 
@@ -93,6 +115,8 @@ Routes below are relative to Express. The development SPA sends `X-Session: cook
 | `POST /auth/login` | Accepts email and password |
 | `GET /auth/me` | Retrieves the current account, including its weekly budget |
 | `POST /auth/logout` | Ends the current cookie session |
+| `PUT /auth/password` | Requires authentication, `currentPassword` and `newPassword`. Returns 204 on success |
+| `POST /auth/reset-password` | Accepts `email`, a single-use `code` and `newPassword`. Returns 204 on success |
 | `PUT /auth/budget` | Accepts a positive ETB amount in `amount` or `null` to remove the target |
 | `POST /transactions` | Creates a personal transaction |
 | `GET /transactions` | Returns an array and an `X-Total-Count` response header |
@@ -140,7 +164,7 @@ Screenshots are written to the ignored `test-results/` directory. The browser su
 
 - Serve `frontend/dist` over HTTPS. Production builds default to `/api`. Forward that prefix to Express with the prefix removed. Alternatively, configure a same-site HTTPS API origin with `VITE_API_URL` at build time. Never put secrets in Vite variables.
 - Run `npm --prefix backend start` with `NODE_ENV=production`, private PostgreSQL connection settings, a signing key, and exact comma-separated HTTPS frontend origins in `CORS_ORIGINS`. The API binds to loopback by default. Set `HOST` explicitly in containers. The browser session lasts seven days. SameSite=Lax cookies require same-site hosting. An unrelated frontend domain needs a same-site API proxy.
-- Configure `TRUSTED_PROXIES` only when necessary with the exact IP addresses of trusted reverse proxies that sanitize forwarded headers. Default limits are 15 login or registration requests per 15 minutes and 240 API requests per minute per IP. Use a shared limiter store before running multiple replicas.
+- Configure `TRUSTED_PROXIES` only when necessary with the exact IP addresses of trusted reverse proxies that sanitize forwarded headers. The default limit for registration, login and password operations combined is 15 requests per 15 minutes per IP. The API also limits each IP to 240 requests per minute. Use a shared limiter store before running multiple replicas.
 - Apply the SQL files in `backend/migrations` through the provided runner. The migration ledger is `public.migrations`. PostgreSQL startup uses an advisory lock and a transaction. Use a dedicated PostgreSQL role and verified backups for production.
 - For rollback to MongoDB, pause writes, preserve a PostgreSQL backup and reconcile any post-cutover changes before switching. The earlier MongoDB release cannot read PostgreSQL records. Do not drop the SQL schema or remove the original database during rollback.
 - Configure backups, restore drills, TLS, monitoring and frontend security headers at the deployment layer. Avoid recording personal search terms, credentials, request bodies or tokens in proxy logs.

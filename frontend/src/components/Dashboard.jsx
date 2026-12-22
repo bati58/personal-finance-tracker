@@ -3,6 +3,7 @@ import {
   LayoutGrid,
   ArrowRightLeft,
   LogOut,
+  KeyRound,
   Plus,
   CheckCircle2,
   X,
@@ -13,11 +14,13 @@ import {
 import { request, errorMessage } from '../api';
 import { personalApp } from '../config';
 import { Brand, Feedback } from './Shared';
+import ThemeToggle from './ThemeToggle';
 import TransactionList from './TransactionList';
 import { moveDate, shortDate, weekStart } from '../finance';
 
 const WeeklyReport = lazy(() => import('./WeeklyReport'));
 const Editor = lazy(() => import('./TransactionForm'));
+const PasswordDialog = lazy(() => import('./PasswordDialog'));
 const historyOpen = () => window.location.hash === '#transactions';
 
 function WeekPicker({ week, setWeek }) {
@@ -66,6 +69,7 @@ export default function Dashboard({ user, setUser, onSignOut }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
   const [week, setWeek] = useState(weekStart);
   const [preset, setPreset] = useState({});
 
@@ -124,6 +128,7 @@ export default function Dashboard({ user, setUser, onSignOut }) {
             </a>
           </nav>
           <div className="account">
+            <ThemeToggle />
             <span className="avatar" aria-hidden="true">
               {user.name
                 .trim()
@@ -133,7 +138,22 @@ export default function Dashboard({ user, setUser, onSignOut }) {
                 .join('')
                 .toUpperCase()}
             </span>
-            <span className="account-name">{user.name}</span>
+            <div className="account-details">
+              <span className="account-name">{user.name}</span>
+              {import.meta.env.VITE_LOCAL_DEMO !== 'true' && (
+                <button
+                  type="button"
+                  className="text-button change-password"
+                  title="Change password"
+                  aria-label="Change password"
+                  onClick={() => setChangingPassword(true)}
+                  disabled={signingOut}
+                >
+                  <KeyRound size={15} />
+                  <span>Change password</span>
+                </button>
+              )}
+            </div>
             <button
               type="button"
               title="Sign out"
@@ -188,6 +208,15 @@ export default function Dashboard({ user, setUser, onSignOut }) {
           preset={preset}
         />
       </main>
+      {changingPassword && (
+        <Suspense fallback={<Feedback>Loading account…</Feedback>}>
+          <PasswordDialog
+            email={user.email}
+            onClose={() => setChangingPassword(false)}
+            onSuccess={onSignOut}
+          />
+        </Suspense>
+      )}
       {editor && (
         <Suspense fallback={<Feedback>Loading form…</Feedback>}>
           <Editor

@@ -1,5 +1,5 @@
-import { Component } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { Component, useState } from 'react';
+import { RefreshCw, Eye, EyeOff, LockKeyhole } from 'lucide-react';
 
 export function Brand() {
   return (
@@ -30,10 +30,13 @@ export function Feedback({ error, retry, children }) {
   );
 }
 
-export function Field({ label, error, icon: Icon, children, ...input }) {
+export function Field({ label, labelAction, error, icon: Icon, children, ...input }) {
   return (
     <div className="field">
-      <label htmlFor={input.id}>{label}</label>
+      <div className="row">
+        <label htmlFor={input.id}>{label}</label>
+        {labelAction}
+      </div>
       <div className="input-wrap">
         {Icon && <Icon className="field-icon" size={18} aria-hidden />}
         <input
@@ -49,6 +52,30 @@ export function Field({ label, error, icon: Icon, children, ...input }) {
         </span>
       )}
     </div>
+  );
+}
+
+export function PasswordField({ label, ...props }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <Field
+      label={label}
+      {...props}
+      icon={LockKeyhole}
+      type={visible ? 'text' : 'password'}
+      required
+      maxLength={128}
+    >
+      <button
+        type="button"
+        className="reveal icon-button"
+        disabled={props.disabled}
+        aria-label={`${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
+        onClick={() => setVisible(!visible)}
+      >
+        {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
+    </Field>
   );
 }
 

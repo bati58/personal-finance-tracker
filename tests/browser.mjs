@@ -51,6 +51,7 @@ try {
   });
   const page = await browser.newPage({
     viewport: { width: 1440, height: 900 },
+    colorScheme: 'light',
     timezoneId: 'Africa/Addis_Ababa'
   });
   page.setDefaultTimeout(12000);
@@ -67,10 +68,17 @@ try {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(results, `${name}.png`), fullPage: true });
-    assert.ok(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-      `Document overflow on ${name}`
-    );
+    const layout = await page.evaluate(() => {
+      const viewport = window.innerWidth;
+      const overflow = document.documentElement.scrollWidth - viewport;
+      if (overflow <= 0) return null;
+      const nodes = [...document.querySelectorAll('body *')]
+        .filter((el) => !el.closest('.sr-only') && el.getBoundingClientRect().right > viewport + 1)
+        .slice(0, 6)
+        .map((el) => [el.nodeName, el.getAttribute('class'), el.getBoundingClientRect().right]);
+      return { overflow, nodes };
+    });
+    assert.ok(!layout, `Document overflow on ${name}: ${JSON.stringify(layout)}`);
     if (!(await page.evaluate(() => Boolean(window.axe)))) await page.addScriptTag({ path: axe });
     const findings = await page.evaluate(async () => {
       const { violations } = await window.axe.run(document, {
@@ -86,6 +94,12 @@ try {
   await page.goto(origin);
   await button('Sign in').waitFor();
   await shot('login', 1440, 900);
+  await button('Switch to dark mode').click();
+  await page.reload();
+  await button('Switch to light mode').waitFor();
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+  await shot('login-dark', 1440, 900);
+  await button('Switch to light mode').click();
   await shot('login-tablet', 820, 1024);
   await shot('login-phone', 390, 844);
   await button('Create an account').click();
@@ -134,6 +148,20 @@ try {
   await page.locator('.outgoing .comparison').getByText('35.8% less').waitFor();
   await page.locator('.recharts-surface').first().waitFor();
   await shot('overview', 1440, 940);
+  await button('Switch to dark mode').click();
+  await shot('overview-dark', 1440, 940);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  assert.ok(
+    await page.evaluate(
+      () => window.scrollY > 0 && document.querySelector('.topbar').getBoundingClientRect().top === 0
+    )
+  );
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot('overview-phone-dark', 375, 812);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  assert.equal(await page.locator('.topbar').evaluate((el) => el.getBoundingClientRect().top), 0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await button('Switch to light mode').click();
   await shot('overview-tablet', 820, 1024);
   await shot('overview-phone', 390, 844);
   await shot('overview-small', 320, 680);
@@ -153,6 +181,12 @@ try {
   await page.getByText('120 results').waitFor();
   await shot('history-phone', 320, 700);
   await shot('history', 1240, 860);
+  await button('Switch to dark mode').click();
+  await shot('history-dark', 1240, 860);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  assert.equal(await page.locator('.topbar').evaluate((el) => el.getBoundingClientRect().top), 0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await button('Switch to light mode').click();
   await button('Next page').click();
   await page.getByText('Page 2 of 8').waitFor();
   await field('Search').fill('Fresh market');
@@ -179,10 +213,48 @@ try {
   await button('Edit').click();
   await button('Remove').click();
   await button('Set budget').waitFor();
+  await button('Switch to dark mode').click();
+  await button('Change password').click();
+  const dialog = page.getByRole('dialog');
+  const submitPassword = (name) => dialog.getByRole('button', { name, exact: true }).click();
+  const changed = randomUUID();
+  const reset = randomUUID();
+  await field('Current password').fill(password);
+  await field('New password').fill(changed);
+  await field('Confirm new password').fill('mismatch');
+  await submitPassword('Change password');
+  await page.getByText('Passwords do not match.').waitFor();
+  await shot('change-password', 390, 844);
+  await field('Confirm new password').fill(changed);
+  await submitPassword('Change password');
+  await page.getByText('Password updated. Sign in with your new password.').waitFor();
+  await field('Email address').fill(email);
+  await field('Password').fill(changed);
+  await button('Sign in').click();
+  await button('Set budget').waitFor();
+  await button('Sign out').click();
+  await button('Sign in').waitFor();
+  await field('Email address').fill(email);
+  await button('Forgot password?').click();
+  assert.equal(await dialog.getByLabel('Email address').inputValue(), email);
+  await dialog.getByText('How do I get a reset code?').click();
+  await shot('reset-password', 360, 780);
+  const { issueResetCode } = apiRequire('./src/services/auth');
+  const code = await issueResetCode(email);
+  await field('Reset code').fill(code);
+  await field('New password').fill(reset);
+  await field('Confirm new password').fill(reset);
+  await submitPassword('Reset password');
+  await page.getByText('Password updated. Sign in with your new password.').waitFor();
+  await field('Email address').fill(email);
+  await field('Password').fill(reset);
+  await button('Sign in').click();
+  await button('Set budget').waitFor();
   await button('Sign out').click();
   await button('Sign in').waitFor();
   assert.deepEqual(errors, []);
   assert.deepEqual(accessibilityIssues, []);
+  console.log('PASS: sticky navigation, saved theme, password change, recovery and fresh login.');
   console.log('PASS: axe WCAG 2.1 A and AA checks on captured screens.');
   console.log(
     'PASS: account lifecycle, phone CRUD, budget, charts, filters, pagination, CSV, responsive layout and clean console.'

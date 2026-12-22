@@ -1,13 +1,18 @@
-import { useState } from 'react';
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
+import { ArrowRight, Mail, UserRound } from 'lucide-react';
 import { errorMessage, request } from '../api';
 import { personalApp } from '../config';
-import { Brand, Field } from './Shared';
+import { Brand, Field, Feedback, PasswordField } from './Shared';
+import ThemeToggle from './ThemeToggle';
+
+const PasswordDialog = lazy(() => import('./PasswordDialog'));
 
 export default function AuthForm({ onAuthSuccess, notice }) {
   const preview = import.meta.env.VITE_LOCAL_DEMO === 'true';
   const [register, setRegister] = useState(() => !preview && window.location.hash === '#register');
-  const [visible, setVisible] = useState(false);
+  const [recoveryEmail, setRecoveryEmail] = useState(null);
+  const [success, setSuccess] = useState('');
+  const [resetCount, setResetCount] = useState(0);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState({});
 
@@ -45,7 +50,7 @@ export default function AuthForm({ onAuthSuccess, notice }) {
       window.history.replaceState(null, '', window.location.pathname);
     setRegister(!register);
     setErrors({});
-    setVisible(false);
+    setSuccess('');
   }
 
   async function openSample() {
@@ -63,6 +68,7 @@ export default function AuthForm({ onAuthSuccess, notice }) {
 
   return (
     <main className="auth-layout">
+      <ThemeToggle />
       <div className="landscape">
         <Brand />
         <div className="tagline">
@@ -94,7 +100,11 @@ export default function AuthForm({ onAuthSuccess, notice }) {
               </button>
             </div>
           )}
-          {notice && !register && <p role="status">{notice}</p>}
+          {(success || notice) && !register && (
+            <p className="auth-notice" role="status">
+              {success || notice}
+            </p>
+          )}
           <form
             key={String(register)}
             onSubmit={submit}
@@ -128,28 +138,29 @@ export default function AuthForm({ onAuthSuccess, notice }) {
               error={errors.email}
               disabled={busy}
             />
-            <Field
+            <PasswordField
+              key={resetCount}
               label="Password"
               id="password"
               name="password"
-              type={visible ? 'text' : 'password'}
-              icon={LockKeyhole}
+              labelAction={
+                !register &&
+                !preview && (
+                  <button
+                    className="text-button forgot"
+                    type="button"
+                    disabled={busy}
+                    onClick={(event) => setRecoveryEmail(event.currentTarget.form.elements.email.value)}
+                  >
+                    Forgot password?
+                  </button>
+                )
+              }
               placeholder={register ? 'At least 8 characters' : 'Enter your password'}
-              required
-              maxLength={128}
               autoComplete={register ? 'new-password' : 'current-password'}
               error={errors.password}
               disabled={busy}
-            >
-              <button
-                className="reveal icon-button"
-                aria-label={visible ? 'Hide password' : 'Show password'}
-                type="button"
-                onClick={() => setVisible(!visible)}
-              >
-                {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </Field>
+            />
             {errors.form && (
               <div className="error" role="alert">
                 {errors.form}
@@ -175,6 +186,21 @@ export default function AuthForm({ onAuthSuccess, notice }) {
           </div>
         </div>
       </section>
+      {recoveryEmail !== null && (
+        <Suspense fallback={<Feedback>Loading recovery…</Feedback>}>
+          <PasswordDialog
+            reset
+            email={recoveryEmail}
+            onClose={() => setRecoveryEmail(null)}
+            onSuccess={(message) => {
+              setRecoveryEmail(null);
+              setErrors({});
+              setSuccess(message);
+              setResetCount((count) => count + 1);
+            }}
+          />
+        </Suspense>
+      )}
     </main>
   );
 }

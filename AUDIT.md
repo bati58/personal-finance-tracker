@@ -1,10 +1,16 @@
 # Finance tracker engineering review
 
+## Account controls and themes
+
+The [password migration](backend/migrations/002_passwords.sql) preserves existing sessions until the user changes or resets their password. Both operations remove the account's stored sessions, increment its token version and clear pending codes in the same database transaction. The operator issues a 15-minute code through a local command because the app has no email provider. PostgreSQL stores the digest. Only the issuing terminal prints the code. The design follows the [OWASP password recovery guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html).
+
+Light and dark palettes cover sign-in, navigation, charts, tables and dialogs. The preference persists per browser. The header stays visible while navigating long histories.
+
 ## ETB and sample data
 
 The current application uses Ethiopian birr (ETB) for ledger entries, budgets, analysis and CSV exports. The existing integer columns retain hundredth-unit precision. No exchange rate was applied. See the [schema and sample import guide](README.md#postgresql-schema-and-sample-data) for the account-specific SQL seed.
 
-The expanded seed covers twelve weeks and thirteen categories. On PostgreSQL 18, the first run inserted 120 sample records and the second inserted zero. The checks cover 17 backend tests, 9 frontend tests and a Chrome workflow with empty, populated and over-budget dashboards.
+The expanded seed covers twelve weeks and thirteen categories. On PostgreSQL 18, the first run inserted 120 sample records and the second inserted zero. The checks cover 19 backend tests, 9 frontend tests and a Chrome workflow with empty, populated and over-budget dashboards.
 
 ## PostgreSQL follow-up
 

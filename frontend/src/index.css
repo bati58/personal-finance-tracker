@@ -1,7 +1,20 @@
 :root {
   font-family: "DM Sans Variable", "Segoe UI", sans-serif;
-  color: #172f2a;
-  background: #f4f7f5;
+  color-scheme: light;
+  color: var(--text);
+  background: var(--canvas);
+  --text: #172f2a;
+  --canvas: #f4f7f5;
+  --surface: #fff;
+  --soft: #edf4f0;
+  --active: #e5f4eb;
+  --input-line: #cdd9d5;
+  --chart-green: #11846b;
+  --chart-orange: #f6a26f;
+  --action: #096752;
+  --action-text: white;
+  --action-hover: #08483f;
+  --warning-bg: #fff3f0;
   --dark: #08483f;
   --green: #096752;
   --muted: #5e706b;
@@ -11,6 +24,34 @@
   --radius: 20px;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --text: #edf7f1;
+  --canvas: #0d1817;
+  --surface: #162523;
+  --soft: #203532;
+  --active: #1d4238;
+  --input-line: #43605a;
+  --dark: #e3f7ef;
+  --green: #89e4bf;
+  --muted: #b0c7bf;
+  --line: #2d4540;
+  --red: #ffaaa0;
+  --chart-green: #4fcfa5;
+  --chart-orange: #f7a975;
+  --action: #91e4bb;
+  --action-text: #073c31;
+  --action-hover: #adefcf;
+  --warning-bg: #442624;
+}
+html {
+  scroll-padding-top: 88px;
+}
+@media (max-width: 680px) {
+  html {
+    scroll-padding-top: 126px;
+  }
 }
 * {
   box-sizing: border-box;
@@ -99,15 +140,15 @@ svg {
   white-space: nowrap;
 }
 .primary {
-  background: var(--green);
-  color: white;
+  background: var(--action);
+  color: var(--action-text);
 }
 .primary:not(:disabled):hover {
-  background: var(--dark);
+  background: var(--action-hover);
 }
 .secondary {
-  background: white;
-  border: 1px solid #cddbd6;
+  background: var(--surface);
+  border: 1px solid var(--input-line);
 }
 .icon-button {
   width: 36px;
@@ -118,7 +159,7 @@ svg {
 }
 .secondary:not(:disabled):hover,
 .icon-button:not(:disabled):hover {
-  background: #edf3ef;
+  background: var(--soft);
   color: var(--dark);
 }
 .text-button,
@@ -137,7 +178,8 @@ svg {
   text-decoration: underline;
 }
 .danger {
-  background: var(--red);
+  background: #aa332c;
+  color: white;
 }
 .primary.danger:not(:disabled):hover {
   background: #8e231e;
@@ -165,16 +207,16 @@ svg {
   position: absolute;
   left: 15px;
   pointer-events: none;
-  color: #73857f;
+  color: var(--muted);
 }
 input,
 select {
   width: 100%;
   min-width: 0;
   min-height: 44px;
-  background-color: white;
+  background-color: var(--surface);
   padding: 0 13px;
-  border: 1px solid #cdd9d5;
+  border: 1px solid var(--input-line);
   border-radius: 10px;
 }
 input:focus,
@@ -187,7 +229,7 @@ input[aria-invalid="true"] {
   border-color: var(--red);
 }
 input::placeholder {
-  color: #63756e;
+  color: var(--muted);
 }
 .field-icon + input {
   padding-left: 43px;
@@ -198,7 +240,7 @@ input::placeholder {
   font-size: 0.86rem;
 }
 .error {
-  background: #fff3f0;
+  background: var(--warning-bg);
   padding: 12px 15px;
   border-radius: 8px;
 }

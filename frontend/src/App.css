@@ -3,14 +3,14 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   min-height: 100svh;
-  background: #fdfefc;
+  background: var(--surface);
 }
 .landscape {
   position: relative;
   overflow: hidden;
   color: white;
   isolation: isolate;
-  background: var(--dark);
+  background: #08483f;
   padding: clamp(36px, 5vw, 88px);
   display: flex;
   flex-direction: column;
@@ -78,8 +78,48 @@
   margin-top: 5px;
   gap: 10px;
 }
-.auth-content #password {
+.input-wrap:has(.reveal) input {
   padding-right: 48px;
+}
+.theme-toggle {
+  background: var(--soft);
+  color: var(--dark);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.auth-layout > .theme-toggle {
+  position: absolute;
+  right: clamp(18px, 3vw, 48px);
+  top: clamp(18px, 3vw, 42px);
+  z-index: 1;
+  height: 40px;
+  width: 40px;
+}
+.auth-content .forgot {
+  font-size: 0.84rem;
+}
+.auth-content .auth-notice,
+.code-help {
+  background: var(--soft);
+  color: var(--dark);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 0.88rem;
+}
+.code-help summary {
+  cursor: pointer;
+  color: var(--green);
+  font-weight: 650;
+}
+.code-help p {
+  margin-top: 8px;
+  font-size: 0.86rem;
+}
+.code-help code {
+  display: block;
+  margin-top: 6px;
+  user-select: all;
+  font-size: 0.81rem;
 }
 .reveal {
   position: absolute;
@@ -99,7 +139,7 @@
   flex-wrap: wrap;
   gap: 6px;
   color: var(--dark);
-  background: #e8f5ea;
+  background: var(--active);
   font-size: 0.9rem;
   border-radius: 12px;
   padding: 12px 16px;
@@ -114,8 +154,12 @@
   margin-inline: auto;
 }
 .topbar {
-  background: white;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
+  box-shadow: 0 2px 7px #062a2407;
 }
 .nav,
 nav,
@@ -159,7 +203,7 @@ nav a svg {
 nav a[aria-current],
 nav a:hover {
   color: var(--green);
-  background: #e5f4eb;
+  background: var(--active);
 }
 nav a[aria-current] {
   font-weight: 680;
@@ -169,6 +213,19 @@ nav a[aria-current] {
   margin-left: auto;
   font-size: 0.91rem;
   font-weight: 600;
+}
+.account .theme-toggle {
+  margin-right: 10px;
+}
+.account-details {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+.change-password {
+  gap: 4px;
+  font-size: 0.76rem;
+  font-weight: 550;
 }
 .avatar,
 .badge {
@@ -181,7 +238,7 @@ nav a[aria-current] {
 }
 .avatar {
   background: #d7f4bf;
-  color: var(--dark);
+  color: #08483f;
   font-size: 0.85rem;
   font-weight: 700;
 }
@@ -210,7 +267,7 @@ nav a[aria-current] {
 }
 .week-nav {
   gap: 12px;
-  color: #314d45;
+  color: var(--text);
   font-size: 0.88rem;
   font-weight: 550;
 }
@@ -221,7 +278,7 @@ nav a[aria-current] {
   gap: 8px;
 }
 .date-control {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 11px;
   min-height: 43px;
@@ -234,7 +291,7 @@ nav a[aria-current] {
 .panel,
 .metric {
   min-width: 0;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
@@ -283,6 +340,21 @@ nav a[aria-current] {
   --spark: #de7236;
   background: #ffecdc;
   border-color: #f7e0cf;
+}
+[data-theme="dark"] .earnings {
+  --accent: #a1edcb;
+  --spark: #58d9ab;
+  background: #163a30;
+  border-color: #245643;
+}
+[data-theme="dark"] .outgoing {
+  --accent: #ffc498;
+  --spark: #ff9d61;
+  background: #402d24;
+  border-color: #5c3d2c;
+}
+[data-theme="dark"] .metric-title svg {
+  background: #ffffff12;
 }
 .metric-footer,
 .comparison {
@@ -379,7 +451,7 @@ nav a[aria-current] {
   font-size: 0.82rem;
   padding: 0 8px;
   border-color: var(--line);
-  background-color: #f6f9f7;
+  background-color: var(--soft);
 }
 .legend {
   gap: 14px;
@@ -403,11 +475,14 @@ nav a[aria-current] {
   height: 225px;
   flex-grow: 1;
   min-width: 0;
+  /* A hidden tooltip can retain the previous viewport's coordinates after a resize. */
+  overflow: clip;
+  overflow-clip-margin: 5px;
 }
 .chart-empty {
   flex: 1;
   border-radius: 10px;
-  background: #f7faf8;
+  background: var(--soft);
   min-height: 168px;
 }
 small,
@@ -449,13 +524,13 @@ small,
   width: 74px;
   height: 74px;
   flex: none;
-  color: #0b765d;
-  background: conic-gradient(currentColor var(--progress), #e5f0eb 0);
+  color: var(--green);
+  background: conic-gradient(currentColor var(--progress), var(--soft) 0);
 }
 .ring-label {
   width: calc(100% - 15px);
   height: calc(100% - 15px);
-  background: white;
+  background: var(--surface);
   font-weight: 720;
   letter-spacing: -0.04em;
 }
@@ -498,7 +573,7 @@ small,
 .track {
   height: 6px;
   border-radius: 4px;
-  background: #eff2f0;
+  background: var(--soft);
 }
 .track i {
   display: block;
@@ -570,8 +645,20 @@ small,
   border-radius: 7px;
   padding: 4px 9px;
 }
+[data-theme="dark"] .badge {
+  background: color-mix(in srgb, var(--bar, #8baba0) 18%, var(--surface));
+  color: var(--tint);
+}
+[data-theme="dark"] .income {
+  background: #173d32;
+  color: #96eac0;
+}
+[data-theme="dark"] .expense {
+  background: #433023;
+  color: #ffc498;
+}
 .ledger tbody tr:hover {
-  background: #fafcfa;
+  background: var(--soft);
 }
 
 /* History and filters */
@@ -592,13 +679,13 @@ small,
 .ledger th {
   padding: 13px 12px;
   text-align: left;
-  border-top: 1px solid #ebf0ed;
+  border-top: 1px solid var(--line);
   color: var(--muted);
 }
 .ledger th {
   font-size: 0.8rem;
   font-weight: 550;
-  background: #f9fbfa;
+  background: var(--soft);
   padding-block: 11px;
 }
 .ledger :is(td, th):first-child {
@@ -620,11 +707,11 @@ small,
   color: var(--dark);
 }
 .ledger td.positive {
-  color: #087553;
+  color: var(--green);
 }
 .category-cell {
   gap: 12px;
-  color: #203731;
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 .category-cell time {
@@ -666,6 +753,8 @@ small,
 
 /* Modal and status messages */
 .dialog-paper.MuiDialog-paper {
+  background: var(--surface);
+  color: var(--text);
   border-radius: 18px;
   margin: 16px;
   width: min(440px, calc(100% - 32px));
@@ -696,7 +785,7 @@ small,
 .segmented {
   display: flex;
   padding: 4px;
-  background: #eef3ef;
+  background: var(--soft);
   border-radius: 10px;
 }
 .segmented button {
@@ -705,7 +794,7 @@ small,
   color: var(--muted);
 }
 .segmented button[aria-pressed="true"] {
-  background: white;
+  background: var(--surface);
   border-radius: 8px;
   box-shadow: 0 1px 5px #152d2515;
   color: var(--green);
@@ -718,7 +807,7 @@ small,
   padding: 10px 12px 10px 18px;
   border-radius: 12px;
   color: white;
-  background: var(--dark);
+  background: #08483f;
   display: flex;
   gap: 10px;
   align-items: center;
@@ -747,8 +836,27 @@ small,
   .filter-row {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .account-name {
+  .account-name,
+  .change-password span {
     display: none;
+  }
+  .change-password {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+  }
+  .change-password:hover {
+    background: var(--soft);
+  }
+  .change-password svg {
+    width: 18px;
+    height: 18px;
+  }
+  .account {
+    gap: 4px;
+  }
+  .account .theme-toggle {
+    margin-right: 3px;
   }
 }
 @media (max-width: 840px) {
@@ -788,6 +896,9 @@ small,
   }
 }
 @media (max-width: 680px) {
+  .avatar {
+    display: none;
+  }
   .auth-layout {
     display: block;
   }
@@ -976,6 +1087,25 @@ small,
   .editor {
     padding: 18px;
     gap: 14px;
+  }
+  .editor.password-form {
+    gap: 12px;
+  }
+  .password-form .code-help {
+    padding: 10px;
+  }
+  .password-form p {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  .password-form .field {
+    gap: 6px;
+  }
+  .password-form .actions {
+    gap: 7px;
+  }
+  .password-form .actions button {
+    padding-inline: 12px;
   }
 }
 @media (max-width: 405px) {

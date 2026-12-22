@@ -24,8 +24,9 @@ function sessionToken(req) {
 async function authMiddleware(req, res, next) {
   const token = sessionToken(req);
   const bearer = /^Bearer (\S+)$/i.exec(req.get('Authorization') || '');
-  const userId = token ? await sessionUser(token) : bearer && verifyToken(bearer[1]);
-  const user = userId && (await User.findById(userId));
+  const identity = !token && bearer ? verifyToken(bearer[1]) : null;
+  const userId = token ? await sessionUser(token) : identity?.id;
+  const user = userId && (await User.findById(userId, identity?.version));
   if (!user) return sendError(res, 401, 'Sign in to continue.', 'UNAUTHORIZED');
   req.user = user;
   return next();
