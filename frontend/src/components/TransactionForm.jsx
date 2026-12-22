@@ -1,197 +1,192 @@
-import React, { useState } from 'react';
-import {
-  Box,
-  TextField,
-  Button,
-  Select,
-  MenuItem,
-  FormControl,
-  InputLabel,
-  Typography,
-  Snackbar,
-  Alert
-} from '@mui/material';
-import api from '../api';
+import { useState } from 'react';
+import Dialog from '@mui/material/Dialog';
+import { X } from 'lucide-react';
+import { Field } from './Shared';
+import { localInput, money, validAmount } from '../finance';
+import { errorMessage, request } from '../api';
 
-const TransactionForm = ({ onTransactionAdded }) => {
-  const [formData, setFormData] = useState({
-    amount: 0,
-    type: 'debit',
-    category: '',
-    date: new Date().toISOString()
-  });
-
-  const [dateInput, setDateInput] = useState(() => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    return `${year}-${month}-${day}T${hours}:${minutes}`;
-  });
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [snackbar, setSnackbar] = useState({
-    open: false,
-    message: '',
-    severity: 'success'
-  });
-
-  const handleSnackbarClose = () => {
-    setSnackbar((prev) => ({ ...prev, open: false }));
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    try {
-      const dateToSend = dateInput ? new Date(dateInput).toISOString() : new Date().toISOString();
-
-      const payload = {
-        ...formData,
-        amount: Number(formData.amount),
-        date: dateToSend
-      };
-
-      await api.post('/transactions', payload);
-      setSnackbar({
-        open: true,
-        message: 'Transaction added successfully.',
-        severity: 'success'
-      });
-
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = String(now.getMonth() + 1).padStart(2, '0');
-      const day = String(now.getDate()).padStart(2, '0');
-      const hours = String(now.getHours()).padStart(2, '0');
-      const minutes = String(now.getMinutes()).padStart(2, '0');
-      const newDateInput = `${year}-${month}-${day}T${hours}:${minutes}`;
-
-      setFormData({
-        amount: 0,
-        type: 'debit',
-        category: '',
-        date: now.toISOString()
-      });
-      setDateInput(newDateInput);
-      onTransactionAdded();
-    } catch (error) {
-      console.error('Error adding transaction:', error);
-      const apiError = error.response?.data?.error;
-      const errorMsg =
-        apiError?.message ||
-        apiError ||
-        error.response?.data?.detail ||
-        error.message ||
-        'Failed to add transaction.';
-      setSnackbar({
-        open: true,
-        message: `Failed to add transaction: ${errorMsg}`,
-        severity: 'error'
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    if (name === 'date') {
-      setDateInput(value);
-    } else {
-      setFormData((prev) => ({
-        ...prev,
-        [name]: name === 'amount' ? Number(value) : value
-      }));
-    }
-  };
-
-  const handleSelectChange = (e) => {
-    setFormData((prev) => ({
-      ...prev,
-      type: e.target.value
-    }));
-  };
-
-  return (
-    <Box
-      component="form"
-      onSubmit={handleSubmit}
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 2,
-        p: 3,
-        border: '1px solid #ccc',
-        borderRadius: 2
-      }}
-    >
-      <Typography variant="h6">Add New Transaction</Typography>
-
-      <FormControl fullWidth>
-        <InputLabel>Type</InputLabel>
-        <Select
-          name="type"
-          value={formData.type}
-          onChange={handleSelectChange}
-          label="Type"
-          disabled={isSubmitting}
-        >
-          <MenuItem value="credit">Credit (Income)</MenuItem>
-          <MenuItem value="debit">Debit (Expense)</MenuItem>
-        </Select>
-      </FormControl>
-
-      <TextField
-        label="Amount"
-        name="amount"
-        type="number"
-        value={formData.amount || ''}
-        onChange={handleChange}
-        required
-        inputProps={{ step: '0.01' }}
-        disabled={isSubmitting}
-      />
-
-      <TextField
-        label="Category"
-        name="category"
-        type="text"
-        value={formData.category}
-        onChange={handleChange}
-        required
-        disabled={isSubmitting}
-      />
-
-      <TextField
-        label="Date"
-        name="date"
-        type="datetime-local"
-        value={dateInput}
-        onChange={handleChange}
-        InputLabelProps={{ shrink: true }}
-        required
-        disabled={isSubmitting}
-      />
-
-      <Button type="submit" variant="contained" color="primary" disabled={isSubmitting}>
-        {isSubmitting ? 'Saving...' : 'Save Transaction'}
-      </Button>
-
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={4000}
-        onClose={handleSnackbarClose}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert onClose={handleSnackbarClose} severity={snackbar.severity} sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
-    </Box>
-  );
+const titles = {
+  create: 'Add transaction',
+  edit: 'Edit transaction',
+  delete: 'Delete transaction?',
+  budget: 'Weekly budget'
+};
+const actions = {
+  create: 'Save transaction',
+  edit: 'Save changes',
+  delete: 'Delete',
+  budget: 'Save budget'
 };
 
-export default TransactionForm;
+export default function TransactionForm({ mode, item, budget, onSaved, onClose }) {
+  const [type, setType] = useState(item?.type || 'debit');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [initialDate] = useState(() => localInput(item ? new Date(item.date) : new Date()));
+  const deleting = mode === 'delete';
+  const budgeting = mode === 'budget';
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
+    const form = Object.fromEntries(new FormData(event.currentTarget));
+    const removeBudget = event.nativeEvent.submitter?.name === 'remove';
+    if (!deleting && !removeBudget && !validAmount(form.amount)) {
+      setError('Enter a positive amount with no more than two decimal places.');
+      return;
+    }
+    if (!deleting && !budgeting && !form.category.trim()) {
+      setError('Enter a category.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      if (budgeting) {
+        const { data } = await request('/auth/budget', {
+          method: 'PUT',
+          data: { amount: removeBudget ? null : form.amount }
+        });
+        onSaved(removeBudget ? 'Budget removed.' : 'Budget saved.', data.user);
+      } else if (deleting) {
+        await request(`/transactions/${item.id}`, { method: 'DELETE' });
+        onSaved('Transaction deleted.');
+      } else {
+        const date = new Date(form.date);
+        if (localInput(date) !== form.date) throw new Error('Choose a valid local date and time.');
+        await request(item ? `/transactions/${item.id}` : '/transactions', {
+          method: item ? 'PUT' : 'POST',
+          data: {
+            type,
+            amount: form.amount,
+            category: form.category.trim(),
+            note: form.note.trim(),
+            date: item && initialDate === form.date ? item.date : date.toISOString()
+          }
+        });
+        onSaved(item ? 'Transaction updated.' : 'Transaction added.');
+      }
+    } catch (failure) {
+      setError(errorMessage(failure));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog
+      open
+      onClose={busy ? undefined : onClose}
+      aria-labelledby="dialog-heading"
+      fullWidth
+      maxWidth="xs"
+      slotProps={{ paper: { className: 'dialog-paper' } }}
+    >
+      <form className="editor" onSubmit={submit} onChange={() => setError('')}>
+        <div className="row">
+          <h2 id="dialog-heading">{titles[mode]}</h2>
+          <button
+            className="icon-button"
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            disabled={busy}
+          >
+            <X />
+          </button>
+        </div>
+        {deleting ? (
+          <p>
+            This will permanently remove <strong>{money(item.amount)}</strong> from {item.category} on{' '}
+            {new Date(item.date).toLocaleDateString()}. This cannot be undone.
+          </p>
+        ) : (
+          <>
+            {budgeting ? (
+              <p>Set a spending target for each Monday through Sunday. Changes apply to every week.</p>
+            ) : (
+              <div className="segmented">
+                {['debit', 'credit'].map((value) => (
+                  <button
+                    type="button"
+                    key={value}
+                    disabled={busy}
+                    aria-pressed={type === value}
+                    onClick={() => setType(value)}
+                  >
+                    {value === 'debit' ? 'Expense' : 'Income'}
+                  </button>
+                ))}
+              </div>
+            )}
+            <Field
+              id="amount"
+              label="Amount (USD)"
+              inputMode="decimal"
+              name="amount"
+              placeholder="0.00"
+              defaultValue={(budgeting ? budget : item?.amount) ?? ''}
+              required
+              disabled={busy}
+            />
+            {!budgeting && (
+              <>
+                <Field
+                  id="category"
+                  name="category"
+                  label="Category"
+                  maxLength={64}
+                  required
+                  disabled={busy}
+                  defaultValue={item?.category}
+                  placeholder={type === 'credit' ? 'e.g. Salary' : 'e.g. Groceries'}
+                />
+                <Field
+                  id="date"
+                  name="date"
+                  type="datetime-local"
+                  label="Date and time"
+                  required
+                  disabled={busy}
+                  defaultValue={initialDate}
+                />
+                <Field
+                  id="note"
+                  name="note"
+                  label="Note (optional)"
+                  maxLength={180}
+                  disabled={busy}
+                  defaultValue={item?.note}
+                  placeholder="What was this for?"
+                />
+              </>
+            )}
+          </>
+        )}
+        {error && (
+          <div className="error" role="alert">
+            {error}
+          </div>
+        )}
+        <div className="actions">
+          <button type="button" className="secondary" disabled={busy} onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className={deleting ? 'primary danger' : 'primary'} disabled={busy}>
+            {busy ? 'Please wait…' : actions[mode]}
+          </button>
+          {budgeting && budget != null && (
+            <button
+              type="submit"
+              name="remove"
+              formNoValidate
+              className="text-button danger-text"
+              disabled={busy}
+            >
+              Remove
+            </button>
+          )}
+        </div>
+      </form>
+    </Dialog>
+  );
+}

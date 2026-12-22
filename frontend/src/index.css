@@ -1,9 +1,259 @@
-body {
-  margin: 0;
-  background-color: #f5f6f8;
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+:root {
+  font-family: "DM Sans Variable", "Segoe UI", sans-serif;
+  color: #172f2a;
+  background: #f5f8f6;
+  --dark: #08483f;
+  --green: #096752;
+  --muted: #5e706b;
+  --line: #dfe7e3;
+  --mint: #c7f3af;
+  --red: #aa332c;
+  --radius: 16px;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
 }
-
 * {
   box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3,
+strong {
+  font-weight: 650;
+}
+h1 {
+  font-size: clamp(1.7rem, 3vw, 2.05rem);
+  letter-spacing: -0.045em;
+  line-height: 1.18;
+}
+h2 {
+  font-size: 1.15rem;
+  letter-spacing: -0.03em;
+}
+h3 {
+  font-size: 0.94rem;
+  letter-spacing: -0.02em;
+}
+p {
+  color: var(--muted);
+  line-height: 1.55;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+a,
+button,
+input,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+input,
+select {
+  font: inherit;
+  font-size: 0.91rem;
+  color: inherit;
+}
+button,
+select {
+  cursor: pointer;
+}
+button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 600;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid #3e9b89;
+  outline-offset: 3px;
+}
+svg {
+  flex-shrink: 0;
+  stroke-width: 1.85;
+}
+.primary,
+.secondary {
+  min-height: 43px;
+  border-radius: 10px;
+  padding: 0 17px;
+  white-space: nowrap;
+}
+.primary {
+  background: var(--green);
+  color: white;
+}
+.primary:not(:disabled):hover {
+  background: var(--dark);
+}
+.secondary {
+  background: white;
+  border: 1px solid #cddbd6;
+}
+.icon-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.secondary:not(:disabled):hover,
+.icon-button:not(:disabled):hover {
+  background: #edf3ef;
+  color: var(--dark);
+}
+.text-button,
+.link {
+  color: var(--green);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 650;
+}
+.link {
+  font-size: 0.9rem;
+}
+.text-button:not(:disabled):hover,
+.link:hover {
+  text-decoration: underline;
+}
+.danger {
+  background: var(--red);
+}
+.primary.danger:not(:disabled):hover {
+  background: #8e231e;
+}
+.danger-text,
+.icon-button.remove:not(:disabled):hover {
+  color: var(--red);
+}
+.field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.field label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.input-wrap {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.field-icon {
+  position: absolute;
+  left: 15px;
+  pointer-events: none;
+  color: #73857f;
+}
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  background-color: white;
+  padding: 0 13px;
+  border: 1px solid #cdd9d5;
+  border-radius: 10px;
+}
+input:focus,
+select:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px #09675219;
+  outline: none;
+}
+input[aria-invalid="true"] {
+  border-color: var(--red);
+}
+input::placeholder {
+  color: #63756e;
+}
+.field-icon + input {
+  padding-left: 43px;
+}
+.field-error,
+.error {
+  color: var(--red);
+  font-size: 0.86rem;
+}
+.error {
+  background: #fff3f0;
+  padding: 12px 15px;
+  border-radius: 8px;
+}
+.loading,
+.empty,
+.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.loading,
+.empty {
+  min-height: 140px;
+  color: var(--muted);
+  font-size: 0.93rem;
+  padding: 24px;
+  text-align: center;
+}
+.center {
+  min-height: 100svh;
+  flex-direction: column;
+}
+.empty {
+  flex-direction: column;
+}
+.spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #d8e2de;
+  border-top-color: var(--green);
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+  button {
+    transition: none;
+  }
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
