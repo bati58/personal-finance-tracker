@@ -73,7 +73,10 @@ try {
     await page.setViewportSize({ width, height });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: path.join(results, `${name}.png`), fullPage: true });
+    if (process.argv.includes('--screenshots') && ['overview-dark', 'login-dark'].includes(name)) {
+      await page.locator('.toast').waitFor({ state: 'hidden' });
+      await page.screenshot({ path: path.join(root, 'docs', `${name}.png`), fullPage: true });
+    }
     const layout = await page.evaluate(() => {
       const viewport = window.innerWidth;
       const overflow = document.documentElement.scrollWidth - viewport;
@@ -314,7 +317,7 @@ try {
   assert.deepEqual(accessibilityIssues, []);
   console.log('PASS: main navigation, keyboard menu, profile persistence, settings and logout.');
   console.log('PASS: sticky navigation, saved theme, password change, recovery and fresh login.');
-  console.log('PASS: axe WCAG 2.1 A and AA checks on captured screens.');
+  console.log('PASS: axe WCAG 2.1 A and AA checks on all tested screens.');
   console.log(
     'PASS: account lifecycle, phone CRUD, budget, charts, filters, pagination, CSV, responsive layout and clean console.'
   );

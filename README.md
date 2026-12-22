@@ -2,9 +2,9 @@
 
 Folio is a private Ethiopian birr (ETB) ledger for recording income and expenses, checking a weekly spending target, and exploring cash flow over time. The application uses React, Vite, Material UI dialogs, Recharts, Express and PostgreSQL.
 
-![Weekly overview with sample data](screenshot.png)
+![Weekly overview in dark mode with sample data](docs/overview-dark.png)
 
-[Sign-in screen](screenshot0.png) · [Dark mode](docs/overview-dark.png) · [Mobile overview](docs/overview-phone.png) · [Engineering report](AUDIT.md)
+[Sign-in screen in dark mode](docs/login-dark.png) · [Engineering report](AUDIT.md)
 
 ## Run with persistent records
 
@@ -163,7 +163,7 @@ npm --prefix backend audit
 npm --prefix frontend audit
 ```
 
-Screenshots are written to the ignored `test-results/` directory. The browser suite checks navigation, registration, login, session restoration, transactions, reports, budgeting, filters, pagination, export content, overflow, console output and automated accessibility rules.
+The browser suite checks navigation, registration, login, session restoration, transactions, reports, budgeting, filters, pagination, export content, overflow, console output and automated accessibility rules. Run `npm run test:e2e -- --screenshots` to refresh the dark overview and login screenshots in `docs/`.
 
 ## Deployment and data compatibility
 
