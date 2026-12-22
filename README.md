@@ -163,6 +163,8 @@ npm --prefix backend audit
 npm --prefix frontend audit
 ```
 
+The demo and browser tests each build the frontend in a temporary directory and remove it on shutdown. Only `npm run build` writes to `frontend/dist`.
+
 The browser suite checks navigation, registration, login, session restoration, transactions, reports, budgeting, filters, pagination, export content, overflow, console output and automated accessibility rules. Run `npm run test:e2e -- --screenshots` to refresh the dark overview and login screenshots in `docs/`.
 
 ## Deployment and data compatibility

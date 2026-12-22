@@ -1,25 +1,17 @@
-const { test, before: beforeAll, after: afterAll, afterEach } = require('node:test');
+const { test, before, after, afterEach } = require('node:test');
 const { expect } = require('expect');
 const request = require('supertest');
-const { setupTestDb, clearDb, teardownTestDb } = require('./setupTestDb');
-const { registerUser, loginUser } = require('./helpers');
+const { setupTestApp, clearDb, teardownTestDb, registerUser, loginUser } = require('./helpers');
 const { issueResetCode } = require('../src/services/auth');
 const { query } = require('../src/db');
 
 let app;
 
-beforeAll(async () => {
-  await setupTestDb();
-  app = require('../src/app');
+before(async () => {
+  app = await setupTestApp();
 });
-
-afterEach(async () => {
-  await clearDb();
-});
-
-afterAll(async () => {
-  await teardownTestDb();
-});
+afterEach(clearDb);
+after(teardownTestDb);
 
 test('reset codes are private, account-specific, expiring and single use', async () => {
   const email = 'recover@example.test';

@@ -1,10 +1,9 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
-const { setupTestDb, teardownTestDb } = require('./setupTestDb');
+const { setupTestApp, teardownTestDb, registerUser } = require('./helpers');
 const { query } = require('../src/db');
 const { createSession, issueResetCode } = require('../src/services/auth');
-const { registerUser } = require('./helpers');
 
 const header = { 'X-Session': 'cookie' };
 const email = 'password-test@example.test';
@@ -14,8 +13,7 @@ const identity = { email, password: currentPassword };
 let app;
 
 before(async () => {
-  await setupTestDb();
-  app = require('../src/app');
+  app = await setupTestApp();
 });
 after(teardownTestDb);
 

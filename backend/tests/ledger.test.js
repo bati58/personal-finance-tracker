@@ -1,8 +1,7 @@
-const { test, before: beforeAll, beforeEach, after: afterAll } = require('node:test');
+const { test, before, beforeEach, after } = require('node:test');
 const { expect } = require('expect');
 const request = require('supertest');
-const { setupTestDb, teardownTestDb } = require('./setupTestDb');
-const { registerUser } = require('./helpers');
+const { setupTestApp, teardownTestDb, registerUser } = require('./helpers');
 const Transaction = require('../src/models/Transaction');
 const { query } = require('../src/db');
 const { seedLedger } = require('../scripts/seed');
@@ -14,16 +13,15 @@ let other;
 let userId;
 const sample = { type: 'debit', amount: '20.29', category: 'Dining', date: '2026-03-08T11:00:00.000Z' };
 
-beforeAll(async () => {
-  await setupTestDb();
-  app = require('../src/app');
+before(async () => {
+  app = await setupTestApp();
   const first = await registerUser(app);
   const second = await registerUser(app, { email: 'other@example.com' });
   owner = { Authorization: `Bearer ${first.body.token}` };
   other = { Authorization: `Bearer ${second.body.token}` };
   userId = first.body.user.id;
 });
-afterAll(teardownTestDb);
+after(teardownTestDb);
 beforeEach(async () => {
   await query('DELETE FROM public.transactions WHERE user_id=$1', [userId]);
 });

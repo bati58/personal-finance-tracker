@@ -1,23 +1,15 @@
-const { test, before: beforeAll, after: afterAll, afterEach } = require('node:test');
+const { test, before, after, afterEach } = require('node:test');
 const { expect } = require('expect');
 const request = require('supertest');
-const { setupTestDb, clearDb, teardownTestDb } = require('./setupTestDb');
-const { getAuthToken } = require('./helpers');
+const { setupTestApp, clearDb, teardownTestDb, registerUser } = require('./helpers');
 
 let app;
 
-beforeAll(async () => {
-  await setupTestDb();
-  app = require('../src/app');
+before(async () => {
+  app = await setupTestApp();
 });
-
-afterEach(async () => {
-  await clearDb();
-});
-
-afterAll(async () => {
-  await teardownTestDb();
-});
+afterEach(clearDb);
+after(teardownTestDb);
 
 test('requires auth for transactions', async () => {
   const response = await request(app).get('/transactions');
@@ -25,8 +17,8 @@ test('requires auth for transactions', async () => {
 });
 
 test('creates, reads, updates, and deletes a transaction', async () => {
-  const token = await getAuthToken(app);
-  const headers = { Authorization: `Bearer ${token}` };
+  const { body } = await registerUser(app).expect(201);
+  const headers = { Authorization: `Bearer ${body.token}` };
 
   const createResponse = await request(app).post('/transactions').set(headers).send({
     type: 'debit',

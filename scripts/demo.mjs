@@ -1,27 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { createRequire } from 'node:module';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { apiRequire, backend, buildWeb, express, launchBrowser } from './local-web.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
-const frontend = path.join(root, 'frontend');
-const backend = path.join(root, 'backend');
-const apiRequire = createRequire(path.join(backend, 'package.json'));
-const uiRequire = createRequire(path.join(frontend, 'package.json'));
-const { build } = await import(pathToFileURL(uiRequire.resolve('vite')).href);
-const express = apiRequire('express');
 const { PGlite } = apiRequire('@electric-sql/pglite');
 const { connectDb, disconnectDb } = apiRequire('./src/db');
 
 const host = '127.0.0.1';
 const port = Number(process.env.DEMO_PORT || 4174);
 const origin = `http://${host}:${port}`;
-const outDir = path.join(
-  frontend,
-  'node_modules/.cache',
-  process.argv.includes('--check') ? 'folio-demo-check' : 'folio-demo'
-);
 const randomKey = () => randomBytes(32).toString('hex');
 
 async function seed() {
@@ -38,9 +24,10 @@ async function seed() {
 }
 
 let server;
+let site;
 async function stop() {
-  server?.close();
-  await disconnectDb();
+  await server?.[Symbol.asyncDispose]();
+  await Promise.all([disconnectDb(), site?.remove()]);
 }
 
 try {
@@ -84,24 +71,14 @@ try {
     res.set('Cache-Control', 'no-store').json({ user: await User.findById(accountId) });
   });
   web.use('/api', api);
-  await build({
-    root: frontend,
-    mode: 'production',
-    logLevel: 'warn',
-    envDir: false,
-    build: { outDir, emptyOutDir: false }
-  });
-  web.use(express.static(outDir));
+  site = await buildWeb(web);
   server = web.listen(port, host);
   await once(server, 'listening');
   console.log('Temporary local preview at', origin);
   console.log('Use fictional data. Ctrl+C stops the preview and discards its temporary database.');
 
   if (process.argv.includes('--check')) {
-    const { chromium } = await import('playwright-core');
-    const browser = await chromium.launch(
-      process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }
-    );
+    const browser = await launchBrowser();
     try {
       const page = await browser.newPage();
       await page.goto(origin);
@@ -122,8 +99,8 @@ try {
       console.log('PASS: preview loaded the sample budget and ledger.');
     } finally {
       await browser.close();
-      await stop();
     }
+    await stop();
   } else {
     process.once('SIGINT', stop);
     process.once('SIGTERM', stop);

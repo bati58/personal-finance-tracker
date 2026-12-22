@@ -1,24 +1,15 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { once } from 'node:events';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { chromium } from 'playwright-core';
+import { apiRequire, backend, buildWeb, express, launchBrowser, root } from '../scripts/local-web.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
 const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
-const results = path.join(root, 'test-results');
-const frontend = path.join(root, 'frontend');
-const backend = path.join(root, 'backend');
-const apiRequire = createRequire(path.join(backend, 'package.json'));
-const uiRequire = createRequire(path.join(frontend, 'package.json'));
-const { build } = await import(pathToFileURL(uiRequire.resolve('vite')).href);
-const express = apiRequire('express');
-const { setupTestDb, teardownTestDb } = apiRequire('./tests/setupTestDb');
+const { setupTestDb, teardownTestDb } = apiRequire('./tests/helpers');
 const servers = [];
 let browser;
+let site;
 
 async function listen(app) {
   const server = app.listen(0, '127.0.0.1');
@@ -28,27 +19,15 @@ async function listen(app) {
 }
 
 try {
-  await mkdir(results, { recursive: true });
   process.chdir(backend);
   await setupTestDb();
   const web = express();
-  web.use(express.static(path.join(results, 'web')));
   const origin = await listen(web);
   process.env.CORS_ORIGINS = origin;
   const api = await listen(apiRequire('./src/app'));
   process.env.VITE_API_URL = api;
-  await build({
-    root: frontend,
-    mode: 'production',
-    logLevel: 'warn',
-    envDir: false,
-    build: { outDir: path.join(results, 'web'), emptyOutDir: false }
-  });
-
-  browser = await chromium.launch({
-    ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
-    headless: true
-  });
+  site = await buildWeb(web);
+  browser = await launchBrowser();
   const page = await browser.newPage({
     viewport: { width: 1440, height: 900 },
     colorScheme: 'light',
@@ -324,5 +303,5 @@ try {
 } finally {
   await browser?.close();
   for (const server of servers) server.close();
-  await teardownTestDb();
+  await Promise.all([teardownTestDb(), site?.remove()]);
 }

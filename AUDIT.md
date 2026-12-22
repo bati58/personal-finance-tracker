@@ -66,7 +66,7 @@ The revised app keeps React, Recharts and MongoDB. Express 5 forwards async erro
 | `backend/src/db.js`, `models/` | Add missing indexes, session expiry and optional fields |
 | `frontend/src/App.jsx`, `api.js`, `hooks/useResource.js` | Restore sessions, expire them across tabs, cancel obsolete reads and expose retries |
 | `frontend/src/components/`, `finance.js`, CSS and `public/` | Reusable forms and confirmations, local dates, currency formatting, weekly charts, budget controls, responsive history and an original illustrated sign-in screen |
-| `tests/browser.mjs`, `scripts/demo.mjs` | Headless Chrome workflow and a loopback-only preview with an isolated database |
+| `tests/browser.mjs`, `scripts/demo.mjs`, `scripts/local-web.mjs` | Browser checks and the local preview share a build helper. Each run uses its own temporary frontend build and isolated database. |
 
 ### Data integrity and migration
 
