@@ -100,6 +100,13 @@ try {
   await shot('empty', 390, 844);
   assert.equal(await page.evaluate(() => localStorage.getItem('auth_token')), null);
   await button('Add transaction').click();
+  const currentDate = (await field('Date and time').inputValue()).slice(0, 10);
+  await button('Income').click();
+  assert.equal(await button('Income').getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await button('Add transaction').click();
+  assert.equal(await button('Expense').getAttribute('aria-pressed'), 'true');
   await field('Amount (ETB)').fill('6.009');
   await field('Category').fill('Coffee');
   await button('Save transaction').click();
@@ -114,6 +121,8 @@ try {
   await field('Amount (ETB)').fill('7.75');
   await button('Save changes').click();
   await page.getByText('Transaction updated.').waitFor();
+  await button('Dismiss').click();
+  await page.locator('.toast').waitFor({ state: 'hidden' });
   await page.locator('.summary').getByText('-ETB 7.75', { exact: true }).waitFor();
   await button('Delete Coffee').click();
   await button('Cancel').click();
@@ -205,14 +214,65 @@ try {
   await button('Previous week').click();
   await page.locator('.summary').getByText('ETB 9,000.00').waitFor();
   assert.equal(await field('Chart view').inputValue(), 'net');
+  await button('Add transaction').click();
+  const previousDate = new Date(`${currentDate}T12:00Z`);
+  previousDate.setUTCDate(previousDate.getUTCDate() - 7);
+  assert.equal(
+    (await field('Date and time').inputValue()).slice(0, 10),
+    previousDate.toISOString().slice(0, 10)
+  );
+  await button('Close').click();
+  await button('Next week').click();
+  await page.getByText('ETB 3,687.10 remaining').waitFor();
+  await button('Previous week').click();
+  await page.locator('.summary').getByText('ETB 9,000.00').waitFor();
   await button('Previous week').click();
   await page.locator('.summary .earnings strong').getByText('ETB 13,994.00').waitFor();
+  const otherCategories = page.getByRole('button', { name: /^Other categories/ });
+  const cents = (text) => Number(text.replace(/[^0-9]/g, ''));
+  const otherAmount = cents(await otherCategories.innerText());
+  await otherCategories.click();
+  await button('Include all categories').waitFor();
+  const amounts = page.locator('.ledger tbody td.value');
+  await amounts.first().waitFor();
+  assert.equal(
+    (await amounts.allInnerTexts()).reduce((sum, amount) => sum + cents(amount), 0),
+    otherAmount
+  );
+  await shot('other-categories-phone', 320, 720);
+  await button('Include all categories').click();
+  await page.getByText('Excluding', { exact: false }).waitFor({ state: 'hidden' });
+  await overview.click();
+  await button('View all').click();
+  await page.getByText('120 results').waitFor();
+  await overview.click();
   await button('Previous week').click();
   await page.getByText(/over budget$/).waitFor();
   await shot('over-budget', 768, 1024);
   await button('This week').click();
   await page.locator('.category-link').filter({ hasText: 'Groceries' }).click();
   await page.getByText('1 result', { exact: true }).waitFor();
+  assert.equal(await field('Exact category').inputValue(), 'Groceries');
+  assert.equal(await field('Transaction type').inputValue(), 'debit');
+  await button('Filters').click();
+  await page.locator('.filter-note').filter({ hasText: 'Groceries' }).waitFor();
+  await overview.click();
+  await transactions.click();
+  await page.getByText('1 result', { exact: true }).waitFor();
+  assert.equal(await field('Exact category').inputValue(), 'Groceries');
+  await field('Start date').fill('2026-02-03');
+  await field('End date').fill('2026-02-02');
+  await button('Apply').click();
+  await page.getByRole('alert').filter({ hasText: 'End date must' }).waitFor();
+  assert.equal(await button('Export CSV').isDisabled(), true);
+  await field('Start date').fill(currentDate);
+  await field('End date').fill(currentDate);
+  await field('Exact category').fill('Utilities');
+  await button('Apply').click();
+  await button('Edit Utilities').waitFor();
+  await field('Transaction type').selectOption('credit');
+  await page.getByText(/No matches/).waitFor();
+  assert.equal(await button('Export CSV').isDisabled(), true);
   await button('Clear').click();
   await page.getByText('120 results').waitFor();
   await shot('history-phone', 320, 700);
@@ -223,13 +283,43 @@ try {
   assert.equal(await page.locator('.topbar').evaluate((el) => el.getBoundingClientRect().top), 0);
   await page.evaluate(() => window.scrollTo(0, 0));
   await button('Switch to light mode').click();
+  await field('Transaction type').selectOption('credit');
+  await page.locator('.ledger tbody td.positive').first().waitFor();
+  const chooseSort = async (sort) => {
+    const fetched = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return url.pathname === '/transactions' && url.searchParams.get('sort') === sort;
+    });
+    await field('Sort transactions').selectOption(sort);
+    const rows = await (await fetched).json();
+    await amounts.first().waitFor();
+    assert.ok(rows.length > 1 && rows.every((row) => row.type === 'credit'));
+    const values = rows.map((row) => (sort === 'oldest' ? Date.parse(row.date) : row.amount));
+    assert.deepEqual(
+      values,
+      [...values].sort((a, b) => (sort === 'highest' ? b - a : a - b))
+    );
+  };
+  for (const sort of ['highest', 'lowest', 'oldest']) await chooseSort(sort);
+  await button('Clear').click();
+  await page.getByText('Page 1 of 8').waitFor();
+  assert.equal(await button('Previous page').isDisabled(), true);
+  await button('Next page').click();
+  await page.getByText('Page 2 of 8').waitFor();
+  await button('Previous page').click();
+  await page.getByText('Page 1 of 8').waitFor();
   await button('Next page').click();
   await page.getByText('Page 2 of 8').waitFor();
   await accountAction('Settings');
   await button('Close').click();
   assert.equal(await page.getByText('Page 2 of 8').isVisible(), true);
+  await overview.click();
+  await page.getByRole('heading', { name: 'Recent transactions' }).waitFor();
+  await transactions.click();
+  await page.getByText('Page 2 of 8').waitFor();
   assert.equal(await transactions.getAttribute('aria-current'), 'page');
   await field('Search').fill('Fresh market');
+  assert.equal(await button('Export CSV').isDisabled(), true);
   await button('Apply').click();
   await page.getByText('1 result', { exact: true }).waitFor();
   await button('Edit Groceries').click();
@@ -295,6 +385,9 @@ try {
   assert.deepEqual(errors, []);
   assert.deepEqual(accessibilityIssues, []);
   console.log('PASS: main navigation, keyboard menu, profile persistence, settings and logout.');
+  console.log(
+    'PASS: category totals, date ranges, sort orders, pending exports and history navigation.'
+  );
   console.log('PASS: sticky navigation, saved theme, password change, recovery and fresh login.');
   console.log('PASS: axe WCAG 2.1 A and AA checks on all tested screens.');
   console.log(

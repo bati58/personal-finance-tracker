@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { historyQuery, localInput, money, moveDate, validAmount, weekStart } from './finance';
+import {
+  historyQuery,
+  localInput,
+  money,
+  moveDate,
+  transactionTime,
+  validAmount,
+  weekStart
+} from './finance';
 
 describe('ledger display and validation', () => {
   it('shows Ethiopian birr and two decimal places', () => {
@@ -16,6 +24,13 @@ describe('ledger display and validation', () => {
     expect(weekStart(new Date(2027, 0, 4))).toBe('2027-01-04');
     expect(moveDate('2026-12-28', 7)).toBe('2027-01-04');
     expect(localInput(new Date(2026, 9, 10, 9, 5))).toBe('2026-10-10T09:05');
+  });
+
+  it('opens new entries on the same weekday in the selected week', () => {
+    const sunday = new Date(2027, 0, 3, 9, 15);
+    expect(transactionTime(null, sunday)).toBe('2027-01-03T09:15');
+    expect(transactionTime('2026-12-21', sunday)).toBe('2026-12-27T09:15');
+    expect(transactionTime('2027-01-04', sunday)).toBe('2027-01-10T09:15');
   });
 
   it('builds identical whole-day filters for history and exports', () => {

@@ -3,117 +3,19 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
-  ListFilter,
   Pencil,
   ReceiptText,
-  Search,
   Trash2
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { errorMessage, request } from '../api';
-import { historyQuery, money } from '../finance';
+import { historyQuery, historyView, money } from '../finance';
 import useResource from '../hooks/useResource';
 import CategoryIcon from './CategoryIcon';
-import { Feedback, Field } from './Shared';
+import { Feedback } from './Shared';
+import TransactionFilters from './TransactionFilters';
 
 const pageSize = 15;
-const defaults = { q: '', type: '', category: '', start: '', end: '', sort: 'newest' };
-
-function Filters({ filters, apply }) {
-  const [draft, setDraft] = useState(filters);
-  const [error, setError] = useState('');
-  const [expanded, setExpanded] = useState(Boolean(filters.category || filters.start || filters.end));
-  const change = ({ target }) => setDraft((old) => ({ ...old, [target.name]: target.value }));
-
-  function submit(event) {
-    event.preventDefault();
-    if (draft.end && draft.start && draft.start > draft.end) {
-      setError('End date must be on or after start date.');
-      setExpanded(true);
-      return;
-    }
-    setError('');
-    apply(draft);
-  }
-
-  function clear() {
-    setDraft(defaults);
-    setError('');
-    setExpanded(false);
-    apply(defaults);
-  }
-
-  return (
-    <form onSubmit={submit} className="filters">
-      <div className="filter-row">
-        <div className="input-wrap">
-          <Search size={17} className="field-icon" />
-          <input
-            type="search"
-            name="q"
-            aria-label="Search"
-            placeholder="Category or note"
-            value={draft.q}
-            onChange={change}
-            maxLength={180}
-          />
-        </div>
-        <select name="type" aria-label="Transaction type" value={draft.type} onChange={change}>
-          <option value="">All types</option>
-          <option value="credit">Income</option>
-          <option value="debit">Expenses</option>
-        </select>
-        <select name="sort" aria-label="Sort transactions" value={draft.sort} onChange={change}>
-          <option value="newest">Newest first</option>
-          <option value="oldest">Oldest first</option>
-          <option value="highest">Highest amount</option>
-          <option value="lowest">Lowest amount</option>
-        </select>
-        <button
-          className="secondary"
-          type="button"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-        >
-          <ListFilter size={16} />
-          Filters
-        </button>
-        <button className="primary" type="submit">
-          Apply
-        </button>
-        <button className="text-button" type="button" onClick={clear}>
-          Clear
-        </button>
-      </div>
-      {expanded && (
-        <div className="filter-extra">
-          <Field
-            id="exact"
-            name="category"
-            label="Exact category"
-            value={draft.category}
-            onChange={change}
-            maxLength={64}
-          />
-          <Field
-            id="start"
-            name="start"
-            label="Start date"
-            type="date"
-            value={draft.start}
-            onChange={change}
-          />
-          <Field id="end" name="end" label="End date" type="date" value={draft.end} onChange={change} />
-        </div>
-      )}
-      {error && (
-        <div className="error" role="alert">
-          {error}
-        </div>
-      )}
-    </form>
-  );
-}
 
 function TransactionRow({ item, onAction }) {
   const income = item.type === 'credit';
@@ -168,22 +70,30 @@ function TransactionRow({ item, onAction }) {
   );
 }
 
-export default function TransactionList({ recent, revision, onAction, preset }) {
-  const [filters, setFilters] = useState(() => (recent ? defaults : { ...defaults, ...preset }));
-  const [page, setPage] = useState(0);
+export default function TransactionList({ recent, revision, onAction, view, onViewChange, onViewAll }) {
+  const { filters, page } = view ?? historyView();
+  const results = useRef(null);
+  const [edits, setEdits] = useState({});
+  const pending = Object.entries(edits).some(([key, value]) => value.trim() !== filters[key]);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
   const query = historyQuery(filters);
   const path = `/transactions?${query}&limit=${recent ? 5 : pageSize}&offset=${page * pageSize}`;
   const { data, loading, error: loadError, retry, total } = useResource(path, revision);
-  const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
+  const lastPage = total == null ? null : Math.max(0, Math.ceil(total / pageSize) - 1);
+  const pageRemoved = lastPage != null && page > lastPage;
   useEffect(() => {
-    if (page > lastPage) setPage(lastPage);
-  }, [page, lastPage]);
+    if (pageRemoved) onViewChange({ filters, page: lastPage });
+  }, [pageRemoved, filters, lastPage, onViewChange]);
+
+  function goTo(nextPage) {
+    onViewChange({ filters, page: nextPage });
+    results.current?.focus({ preventScroll: true });
+    results.current?.scrollIntoView?.({ block: 'start' });
+  }
 
   function apply(next) {
-    setFilters(next);
-    setPage(0);
+    onViewChange({ filters: next, page: 0 });
     setError('');
     if (page === 0 && historyQuery(next).toString() === query.toString()) retry();
   }
@@ -205,15 +115,30 @@ export default function TransactionList({ recent, revision, onAction, preset }) 
     }
   }
 
-  const filtered = !!(filters.q || filters.type || filters.start || filters.end || filters.category);
+  const filtered = !!(
+    filters.q ||
+    filters.type ||
+    filters.start ||
+    filters.end ||
+    filters.category ||
+    filters.excluded
+  );
   return (
     <section
       className="panel ledger"
       aria-label={recent ? 'Recent transactions' : 'Transaction history'}
     >
-      {!recent && <Filters filters={filters} apply={apply} />}
+      {!recent && (
+        <TransactionFilters
+          filters={filters}
+          edits={edits}
+          setEdits={setEdits}
+          pending={pending}
+          apply={apply}
+        />
+      )}
       <div className="row ledger-title">
-        <h2>
+        <h2 ref={results} tabIndex={-1} aria-live="polite">
           {recent
             ? 'Recent transactions'
             : total == null
@@ -221,14 +146,14 @@ export default function TransactionList({ recent, revision, onAction, preset }) 
               : total + (total === 1 ? ' result' : ' results')}
         </h2>
         {recent ? (
-          <a className="link" href="#transactions">
+          <button type="button" className="text-button" onClick={onViewAll}>
             View all <ArrowRight size={16} />
-          </a>
+          </button>
         ) : (
           <button
             className="text-button"
             type="button"
-            disabled={exporting || !total}
+            disabled={pending || exporting || !total}
             onClick={download}
           >
             <Download size={16} />
@@ -241,7 +166,7 @@ export default function TransactionList({ recent, revision, onAction, preset }) 
           {error}
         </div>
       )}
-      {loading || loadError ? (
+      {loading || pageRemoved || loadError ? (
         <Feedback error={loadError} retry={retry}>
           Loading transactions…
         </Feedback>
@@ -277,7 +202,7 @@ export default function TransactionList({ recent, revision, onAction, preset }) 
                 className="icon-button"
                 aria-label="Previous page"
                 disabled={!page}
-                onClick={() => setPage(page - 1)}
+                onClick={() => goTo(page - 1)}
               >
                 <ChevronLeft />
               </button>
@@ -289,7 +214,7 @@ export default function TransactionList({ recent, revision, onAction, preset }) 
                 className="icon-button"
                 aria-label="Next page"
                 disabled={page >= lastPage}
-                onClick={() => setPage(page + 1)}
+                onClick={() => goTo(page + 1)}
               >
                 <ChevronRight />
               </button>

@@ -181,7 +181,6 @@ function Spending({ spent, categories, budget, editBudget, explore }) {
             key={JSON.stringify(category)}
             type="button"
             className="category-link"
-            disabled={!category}
             onClick={() => explore(category)}
           >
             <CategoryIcon category={category} />
@@ -299,7 +298,12 @@ export default function WeeklyReport({ revision, budget, editBudget, week, showH
               categories={data.categories}
               budget={budget}
               editBudget={editBudget}
-              explore={(category) => showHistory({ category, type: 'debit', start: week, end })}
+              explore={(category) => {
+                const scope = category
+                  ? { category }
+                  : { excluded: data.categories.map((row) => row.category).filter(Boolean) };
+                showHistory({ ...scope, type: 'debit', start: week, end });
+              }}
             />
           </div>
         </>

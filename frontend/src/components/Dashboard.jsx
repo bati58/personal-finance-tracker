@@ -11,7 +11,7 @@ import {
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { errorMessage, request } from '../api';
 import { personalApp } from '../config';
-import { moveDate, shortDate, weekStart } from '../finance';
+import { historyView, moveDate, shortDate, weekStart } from '../finance';
 import AccountMenu from './AccountMenu';
 import { Brand, Feedback } from './Shared';
 import ThemeToggle from './ThemeToggle';
@@ -71,12 +71,11 @@ export default function Dashboard({ user, setUser, onSignOut }) {
   const [signingOut, setSigningOut] = useState(false);
   const [accountView, setAccountView] = useState(null);
   const [week, setWeek] = useState(weekStart);
-  const [preset, setPreset] = useState({});
+  const [view, setView] = useState(historyView);
 
   useEffect(() => {
     const changePage = () => {
       setHistory(historyOpen());
-      if (!historyOpen()) setPreset({});
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', changePage);
@@ -90,7 +89,7 @@ export default function Dashboard({ user, setUser, onSignOut }) {
   }, [message]);
 
   function showHistory(filters) {
-    setPreset(filters);
+    setView(historyView(filters));
     window.location.hash = 'transactions';
   }
 
@@ -162,7 +161,11 @@ export default function Dashboard({ user, setUser, onSignOut }) {
         <div className="title-row">
           <h1>{history ? 'Transactions' : 'Overview'}</h1>
           {!history && <WeekPicker week={week} setWeek={setWeek} />}
-          <button type="button" className="primary" onClick={() => setEditor({ mode: 'create' })}>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => setEditor({ mode: 'create', week: history ? null : week })}
+          >
             <Plus size={18} />
             Add transaction
           </button>
@@ -183,7 +186,9 @@ export default function Dashboard({ user, setUser, onSignOut }) {
           recent={!history}
           revision={revision}
           onAction={setEditor}
-          preset={preset}
+          view={history ? view : undefined}
+          onViewChange={setView}
+          onViewAll={() => showHistory({})}
         />
       </main>
       {accountView && (

@@ -2,7 +2,7 @@ import Dialog from '@mui/material/Dialog';
 import { X } from 'lucide-react';
 import { useState } from 'react';
 import { errorMessage, request } from '../api';
-import { currency, localInput, money, validAmount } from '../finance';
+import { currency, localInput, money, transactionTime, validAmount } from '../finance';
 import { Field } from './Shared';
 
 const titles = {
@@ -18,11 +18,13 @@ const actions = {
   budget: 'Save budget'
 };
 
-export default function TransactionForm({ mode, item, budget, onSaved, onClose }) {
+export default function TransactionForm({ mode, item, week, budget, onSaved, onClose }) {
   const [type, setType] = useState(item?.type || 'debit');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [initialDate] = useState(() => localInput(item ? new Date(item.date) : new Date()));
+  const [initialDate] = useState(() =>
+    item ? localInput(new Date(item.date)) : transactionTime(week)
+  );
   const deleting = mode === 'delete';
   const budgeting = mode === 'budget';
 
@@ -53,7 +55,9 @@ export default function TransactionForm({ mode, item, budget, onSaved, onClose }
         onSaved('Transaction deleted.');
       } else {
         const date = new Date(form.date);
-        if (localInput(date) !== form.date) throw new Error('Choose a valid local date and time.');
+        if (!Number.isFinite(date.getTime()) || localInput(date) !== form.date) {
+          throw new Error('Choose a valid local date and time.');
+        }
         await request(item ? `/transactions/${item.id}` : '/transactions', {
           method: item ? 'PUT' : 'POST',
           data: {
@@ -144,6 +148,8 @@ export default function TransactionForm({ mode, item, budget, onSaved, onClose }
                   id="date"
                   name="date"
                   type="datetime-local"
+                  min="0001-01-01T00:00"
+                  max="9999-12-31T23:59"
                   label="Date and time"
                   required
                   disabled={busy}

@@ -625,14 +625,14 @@ nav a[aria-current] {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.category-link:disabled {
-  opacity: 1;
-}
 .category-label {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: left;
+}
+.category-link:hover .category-label {
+  text-decoration: underline;
 }
 .track {
   height: 6px;
@@ -733,6 +733,9 @@ nav a[aria-current] {
 .ledger-title {
   padding: 21px 24px;
 }
+.ledger-title h2 {
+  scroll-margin-top: 130px;
+}
 .ledger table {
   width: 100%;
   border-collapse: collapse;
@@ -813,6 +816,15 @@ nav a[aria-current] {
 }
 .filters .text-button {
   padding-inline: 7px;
+}
+.filter-note {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.filter-note .text-button {
+  margin-inline-start: 6px;
 }
 
 /* Modal and status messages */
