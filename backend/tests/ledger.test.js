@@ -84,6 +84,8 @@ test('invalid amounts, ids, filters and dates fail without writes', async () => 
     'offset=-1',
     'type=foo',
     'q=a&q=b',
+    'exclude_category=',
+    'exclude_category=a&exclude_category=b&exclude_category=c&exclude_category=d&exclude_category=e&exclude_category=f',
     'start_date=2026-01-02&end_date=2026-01-01'
   ]) {
     await request(app).get(`/transactions?${query}`).set(owner).expect(400);
@@ -102,6 +104,21 @@ test('schema enforces integer cents and creates the ordered history index', asyn
     "SELECT indexdef FROM pg_indexes WHERE schemaname='public' AND indexname='transactions_history'"
   );
   expect(indexes.rows[0].indexdef).toContain('user_id, occurred_at DESC, id DESC');
+});
+
+test('equal times sort by creation order across pages and exports', async () => {
+  await query(
+    `INSERT INTO public.transactions (id, user_id, type, amount_cents, category, occurred_at, created_at)
+     VALUES (repeat('f',24), $1, 'debit', 200, 'First', $2, '2026-03-08T11:00:01Z'),
+            (repeat('a',24), $1, 'debit', 200, 'Second', $2, '2026-03-08T11:00:02Z')`,
+    [userId, sample.date]
+  );
+  const history = (query) => request(app).get(`/transactions?${query}`).set(owner).expect(200);
+  expect((await history('limit=1')).body[0].category).toBe('Second');
+  expect((await history('limit=1&offset=1')).body[0].category).toBe('First');
+  expect((await history('sort=oldest')).body[0].category).toBe('First');
+  const file = await request(app).get('/transactions/export.csv').set(owner).expect(200);
+  expect(file.text.split('\r\n')[1]).toContain('Second');
 });
 
 test('paging, search, sorting and CSV reach beyond the first page, scoped to one user', async () => {
@@ -181,6 +198,17 @@ test('breakdown includes every expense even when more than five categories are p
   expect(body.categories).toHaveLength(6);
   expect(body.categories.at(-1)).toEqual({ category: null, amount: 3 });
   expect(body.weeks.at(-1).total_debit).toBe(28);
+  const filters = new URLSearchParams({ type: 'debit', sort: 'lowest' });
+  for (const { category } of body.categories.slice(0, 5)) filters.append('exclude_category', category);
+  const remaining = await request(app)
+    .get(`/transactions?${filters}`)
+    .set(owner)
+    .expect(200)
+    .expect('X-Total-Count', '2');
+  expect(remaining.body.map((row) => row.category)).toEqual(['Item 1', 'Item 2']);
+  const file = await request(app).get(`/transactions/export.csv?${filters}`).set(owner).expect(200);
+  expect(file.text.trim().split('\r\n')).toHaveLength(3);
+  expect(file.text).not.toContain('Item 3');
 });
 
 test('profile edits are authenticated and scoped to the signed-in account name', async () => {

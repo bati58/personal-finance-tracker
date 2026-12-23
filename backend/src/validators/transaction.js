@@ -33,6 +33,9 @@ const listSchema = z
   .object({
     type: type.optional(),
     category: category.optional(),
+    exclude_category: z
+      .union([category.transform((value) => [value]), z.array(category).min(1).max(5)])
+      .optional(),
     q: z.string().trim().max(180).optional(),
     start_date: date.optional(),
     end_date: z

@@ -53,11 +53,13 @@ async function remove(userId, id) {
   return result.rows[0];
 }
 
+// The form records minutes, so entries often share an occurrence time.
+const newest = 'occurred_at DESC, created_at DESC, id DESC';
 const orderBy = {
-  newest: 'occurred_at DESC, id DESC',
-  oldest: 'occurred_at ASC, id ASC',
-  highest: 'amount_cents DESC, id DESC',
-  lowest: 'amount_cents ASC, id ASC'
+  newest,
+  oldest: 'occurred_at ASC, created_at ASC, id ASC',
+  highest: `amount_cents DESC, ${newest}`,
+  lowest: `amount_cents ASC, ${newest}`
 };
 
 function whereClause(userId, filters) {
@@ -66,6 +68,9 @@ function whereClause(userId, filters) {
   const bind = (value) => `$${values.push(value)}`;
   if (filters.type) clauses.push(`type=${bind(filters.type)}`);
   if (filters.category) clauses.push(`category=${bind(filters.category)}`);
+  if (filters.exclude_category) {
+    clauses.push(`category <> ALL(${bind(filters.exclude_category)}::text[])`);
+  }
   if (filters.start_date) clauses.push(`occurred_at >= ${bind(filters.start_date)}`);
   if (filters.end_date) clauses.push(`occurred_at <= ${bind(filters.end_date)}`);
   if (filters.q) {
